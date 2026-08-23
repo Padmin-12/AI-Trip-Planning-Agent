@@ -3,8 +3,9 @@ load_dotenv()
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
+import os
 
 from app.db import init_db, get_trip
 from app.graph import trip_graph
@@ -130,3 +131,15 @@ def get_trip_by_id(trip_id: int):
 @app.get("/")
 def health():
     return {"status": "ok"}
+
+
+# Serves the demo UI at /app so the frontend is reachable from the live URL
+# itself, not just by opening the HTML file locally. Kept separate from "/"
+# on purpose -- "/" stays a plain health check, already relied on by
+# Render's own uptime monitoring and by earlier testing.
+_FRONTEND_PATH = os.path.join(os.path.dirname(__file__), "..", "frontend", "index.html")
+
+
+@app.get("/app")
+def serve_frontend():
+    return FileResponse(_FRONTEND_PATH)
