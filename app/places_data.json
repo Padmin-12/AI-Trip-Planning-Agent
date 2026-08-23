@@ -1,0 +1,38 @@
+{
+  "goa": [
+    {"name": "Baga Beach", "estimated_cost_inr": 200, "duration_hrs": 3, "indoor": false},
+    {"name": "Fort Aguada", "estimated_cost_inr": 200, "duration_hrs": 2, "indoor": false},
+    {"name": "Anjuna Flea Market", "estimated_cost_inr": 500, "duration_hrs": 2, "indoor": false},
+    {"name": "Dudhsagar Falls", "estimated_cost_inr": 1200, "duration_hrs": 5, "indoor": false},
+    {"name": "Casino Royale Cruise", "estimated_cost_inr": 3000, "duration_hrs": 4, "indoor": true}
+  ],
+  "manali": [
+    {"name": "Solang Valley", "estimated_cost_inr": 1500, "duration_hrs": 5, "indoor": false},
+    {"name": "Hadimba Temple", "estimated_cost_inr": 100, "duration_hrs": 1, "indoor": false},
+    {"name": "Old Manali Cafes", "estimated_cost_inr": 600, "duration_hrs": 2, "indoor": true},
+    {"name": "Rohtang Pass", "estimated_cost_inr": 3500, "duration_hrs": 6, "indoor": false},
+    {"name": "Jogini Waterfall Trek", "estimated_cost_inr": 300, "duration_hrs": 3, "indoor": false}
+  ],
+  "jaipur": [
+    {"name": "Amber Fort", "estimated_cost_inr": 500, "duration_hrs": 3, "indoor": false},
+    {"name": "City Palace", "estimated_cost_inr": 700, "duration_hrs": 2, "indoor": true},
+    {"name": "Hawa Mahal", "estimated_cost_inr": 200, "duration_hrs": 1, "indoor": false},
+    {"name": "Chokhi Dhani", "estimated_cost_inr": 2000, "duration_hrs": 4, "indoor": true},
+    {"name": "Johari Bazaar", "estimated_cost_inr": 800, "duration_hrs": 2, "indoor": false}
+  ],
+  "udaipur": [
+    {"name": "City Palace Udaipur", "estimated_cost_inr": 700, "duration_hrs": 3, "indoor": true},
+    {"name": "Lake Pichola Boat Ride", "estimated_cost_inr": 800, "duration_hrs": 2, "indoor": false},
+    {"name": "Saheliyon Ki Bari", "estimated_cost_inr": 100, "duration_hrs": 1, "indoor": false},
+    {"name": "Jag Mandir", "estimated_cost_inr": 1500, "duration_hrs": 2, "indoor": false},
+    {"name": "Bagore Ki Haveli Show", "estimated_cost_inr": 300, "duration_hrs": 2, "indoor": true}
+  ],
+  "rishikesh": [
+    {"name": "Laxman Jhula", "estimated_cost_inr": 50, "duration_hrs": 1, "indoor": false},
+    {"name": "River Rafting", "estimated_cost_inr": 2500, "duration_hrs": 3, "indoor": false},
+    {"name": "Beatles Ashram", "estimated_cost_inr": 600, "duration_hrs": 2, "indoor": true},
+    {"name": "Ganga Aarti at Triveni Ghat", "estimated_cost_inr": 100, "duration_hrs": 1, "indoor": false},
+    {"name": "Neelkanth Mahadev Trek", "estimated_cost_inr": 400, "duration_hrs": 4, "indoor": false}
+  ]
+}
+

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trip Planning Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- No-build React: real JSX + hooks, loaded via CDN instead of a bundler.
+     Fine for a demo page. For a production app you'd move to a Vite build. -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root {
+    --casing: #14181F;
+    --panel: #1E2530;
+    --panel-border: #2E3746;
+    --flap-text: #EFE9D8;
+    --flap-text-dim: #9AA3B2;
+    --amber: #E8A33D;
+    --teal: #4FA88F;
+    --rust: #D9724A;
+    --radius: 4px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--casing);
+    color: var(--flap-text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  .board { max-width: 720px; margin: 0 auto; }
+
+  .board-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--panel-border);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+
+  .board-header h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  .board-header .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 0.08em;
+    border: 1px solid var(--amber);
+    padding: 3px 8px;
+    border-radius: var(--radius);
+  }
+
+  form {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
+
+  label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--flap-text-dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--casing);
+    border: 1px solid var(--panel-border);
+    color: var(--flap-text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+  }
+
+  input:focus, select:focus, button:focus {
+    outline: 2px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  button {
+    background: var(--amber);
+    color: var(--casing);
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 11px 20px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+
+  .status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--flap-text-dim);
+    margin-bottom: 20px;
+    min-height: 18px;
+  }
+
+  .status.error { color: var(--rust); }
+
+  .empty-state {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--flap-text-dim);
+    border: 1px dashed var(--panel-border);
+    border-radius: 6px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .day-card {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: reveal 0.4s ease forwards;
+  }
+
+  .day-card::after {
+    content: "";
+    position: absolute;
+    left: 100px;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px dashed var(--panel-border);
+  }
+
+  @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+
+  .day-stub {
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .day-stub .day-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--flap-text-dim);
+    text-transform: uppercase;
+  }
+
+  .day-stub .day-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 4px 0;
+  }
+
+  .day-stub .day-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--flap-text-dim);
+  }
+
+  .day-body { padding: 18px 20px; }
+
+  .weather-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    display: inline-block;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .weather-note.good { background: rgba(79,168,143,0.15); color: var(--teal); }
+  .weather-note.bad { background: rgba(217,114,74,0.15); color: var(--rust); }
+
+  .activities { list-style: none; padding: 0; margin: 0; }
+
+  .activities li {
+    font-size: 14px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .activities li:last-child { border-bottom: none; }
+  .activities li::before { content: "▸"; color: var(--amber); font-size: 12px; }
+
+  .critique-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    border: 1px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+
+<script type="text/babel">
+const { useState } = React;
+
+// Point this at your live Render URL once deployed. Left as a top-level
+// constant (not state) since it doesn't change during the app's lifetime.
+const API_BASE = "http://127.0.0.1:8000";
+
+function isBadWeather(note) {
+  const n = (note || "").toLowerCase();
+  // Prefer the actual number the LLM cited over keyword-matching the prose --
+  // "low chance of rain (22%)" contains the word "rain" but is good weather.
+  const pctMatch = n.match(/(\d+)\s*%/);
+  if (pctMatch) return parseInt(pctMatch[1], 10) >= 50;
+  return n.includes("storm") || n.includes("thunder") || n.includes("heavy rain") || n.includes("heavy snow");
+}
+
+function TripForm({ onSubmit, loading }) {
+  const [destination, setDestination] = useState("Goa");
+  const [numDays, setNumDays] = useState(3);
+  const [budgetTier, setBudgetTier] = useState("medium");
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    onSubmit({ destination: destination.trim(), num_days: parseInt(numDays, 10), budget_tier: budgetTier });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <div>
+        <label htmlFor="destination">Destination</label>
+        <input
+          id="destination"
+          value={destination}
+          onChange={(e) => setDestination(e.target.value)}
+          placeholder="Goa"
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="num_days">Days</label>
+        <input
+          id="num_days"
+          type="number"
+          min="1"
+          max="14"
+          value={numDays}
+          onChange={(e) => setNumDays(e.target.value)}
+          required
+        />
+      </div>
+      <div>
+        <label htmlFor="budget_tier">Budget</label>
+        <select id="budget_tier" value={budgetTier} onChange={(e) => setBudgetTier(e.target.value)}>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <button type="submit" disabled={loading}>Plan Trip</button>
+    </form>
+  );
+}
+
+function DayCard({ day, index, costInfo }) {
+  const bad = isBadWeather(day.weather_note);
+  const costByName = {};
+  (costInfo?.items || []).forEach((item) => { costByName[item.name] = item.cost_inr; });
+
+  return (
+    <div className="day-card" style={{ animationDelay: `${index * 80}ms` }}>
+      <div className="day-stub">
+        <div className="day-label">Day</div>
+        <div className="day-num">{String(day.day).padStart(2, "0")}</div>
+        <div className="day-date">{day.date_note || ""}</div>
+      </div>
+      <div className="day-body">
+        <div className={`weather-note ${bad ? "bad" : "good"}`}>
+          {day.weather_note || "No weather data"}
+        </div>
+        <ul className="activities">
+          {day.activities.map((activity, i) => (
+            <li key={i}>
+              <span style={{ flex: 1 }}>{activity}</span>
+              {costByName[activity] !== undefined && (
+                <span style={{ color: "var(--flap-text-dim)", fontFamily: "'IBM Plex Mono', monospace", fontSize: "12px" }}>
+                  ₹{costByName[activity]}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        {costInfo && (
+          <div
+            style={{
+              marginTop: "10px",
+              paddingTop: "10px",
+              borderTop: "1px solid var(--panel-border)",
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: "12px",
+              color: costInfo.over_budget ? "var(--rust)" : "var(--flap-text-dim)",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <span>Day total</span>
+            <span>₹{costInfo.total_inr} / ₹{costInfo.budget_ceiling_inr} ceiling{costInfo.over_budget ? " ⚠ over" : ""}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CorrectionBadge({ validationIssues, critiqueIssues }) {
+  const all = [...(validationIssues || []), ...(critiqueIssues || [])];
+  if (all.length === 0) return null;
+  return <div className="critique-badge">⟲ Self-corrected: {all.join("; ")}</div>;
+}
+
+function RemainingIssuesBadge({ issues }) {
+  if (!issues || issues.length === 0) return null;
+  return (
+    <div className="critique-badge" style={{ color: "var(--rust)", borderColor: "var(--rust)" }}>
+      ⚠ Still unresolved after one correction attempt: {issues.join("; ")}
+    </div>
+  );
+}
+
+function App() {
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState("");
+  const [statusIsError, setStatusIsError] = useState(false);
+  const [result, setResult] = useState(null);
+
+  async function handleSubmit(payload) {
+    setLoading(true);
+    setStatusIsError(false);
+    setStatus("Contacting agent — fetching weather, planning, self-checking…");
+    setResult(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/plan-trip`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatusIsError(true);
+        const errMsg = data.error ? `${data.error.code}: ${data.error.message}` : "unknown error";
+        setStatus(`Error ${res.status}: ${errMsg}`);
+        return;
+      }
+
+      setStatus(`Trip #${data.trip_id} planned · weather data used: ${data.weather_used}`);
+      setResult(data);
+    } catch (err) {
+      setStatusIsError(true);
+      setStatus(`Network error: ${err.message}. Is the API running at ${API_BASE}?`);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="board">
+      <div className="board-header">
+        <h1>Trip Planning Agent</h1>
+        <span className="tag">Live</span>
+      </div>
+
+      <TripForm onSubmit={handleSubmit} loading={loading} />
+
+      <div className={`status ${statusIsError ? "error" : ""}`}>{status}</div>
+
+      {!result && !statusIsError && (
+        <div className="empty-state">Enter a destination above to generate a weather-aware itinerary.</div>
+      )}
+
+      {result && (
+        <React.Fragment>
+          <CorrectionBadge
+            validationIssues={result.validation_issues_found_and_fixed}
+            critiqueIssues={result.critique_issues_found_and_fixed}
+          />
+          <RemainingIssuesBadge issues={result.validation_issues_still_present} />
+          {result.itinerary.days.map((day, i) => (
+            <DayCard
+              key={day.day}
+              day={day}
+              index={i}
+              costInfo={(result.cost_breakdown || []).find((c) => c.day === day.day)}
+            />
+          ))}
+        </React.Fragment>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
