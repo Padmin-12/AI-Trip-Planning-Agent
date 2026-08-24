@@ -4,19 +4,21 @@ load_dotenv()
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
-from pydantic import BaseModel
+from fastapi.staticfiles import StaticFiles
 import os
 
 from app.db import init_db, get_trip
-from app.graph import trip_graph
-from app.schemas import ERROR_INVALID_REQUEST, ERROR_TRIP_NOT_FOUND
-from app.validation import BUDGET_CEILING_INR
+from app.graph import trip_graph, replan_itinerary_with_delta
+from app.schemas import (
+    TripRequest,
+    BudgetAdjustRequest,
+    ERROR_INVALID_REQUEST,
+    ERROR_TRIP_NOT_FOUND,
+)
+from app.validation import resolve_budget_ceiling, calculate_cost_breakdown
 
 app = FastAPI(title="Trip Planning Agent")
 
-# Dev-only: allows the standalone frontend (opened as a local file, or served
-# from a different port/domain) to call this API. Tighten allow_origins to
-# your real frontend URL before/if this ever needs to be production-hardened.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -25,42 +27,9 @@ app.add_middleware(
 )
 
 
-class TripRequest(BaseModel):
-    destination: str
-    num_days: int
-    budget_tier: str  # "low", "medium", "high"
-
-
 def error_body(code: str, message: str) -> dict:
-    """Standard error contract: {"success": false, "error": {"code", "message"}}.
-    Never expose a raw exception or traceback to the client."""
+    """Standard error contract: {"success": false, "error": {"code", "message"}}."""
     return {"success": False, "error": {"code": code, "message": message}}
-
-
-def build_cost_breakdown(itinerary: dict, places_data: list, budget_tier: str) -> list:
-    """Attaches the real estimated_cost_inr to each activity and totals each
-    day, so the frontend can show actual numbers next to each place instead
-    of the person only seeing a lump-sum figure in a correction message."""
-    places_lookup = {p["name"]: p for p in places_data}
-    ceiling = BUDGET_CEILING_INR.get(budget_tier, BUDGET_CEILING_INR["medium"])
-
-    breakdown = []
-    for day in itinerary.get("days", []):
-        items = []
-        total = 0
-        for activity in day.get("activities", []):
-            place = places_lookup.get(activity)
-            cost = place.get("estimated_cost_inr", 0) if place else 0
-            items.append({"name": activity, "cost_inr": cost})
-            total += cost
-        breakdown.append({
-            "day": day.get("day"),
-            "items": items,
-            "total_inr": total,
-            "budget_ceiling_inr": ceiling,
-            "over_budget": total > ceiling,
-        })
-    return breakdown
 
 
 @app.on_event("startup")
@@ -70,8 +39,6 @@ def on_startup():
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
-    # Normalizes every HTTPException (422, 404, 500, ...) into the same
-    # structured shape instead of FastAPI's default {"detail": "..."}.
     code = exc.detail.get("code") if isinstance(exc.detail, dict) else "ERROR"
     message = exc.detail.get("message") if isinstance(exc.detail, dict) else str(exc.detail)
     return JSONResponse(status_code=exc.status_code, content=error_body(code, message))
@@ -79,12 +46,9 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 
 @app.post("/plan-trip")
 def plan_trip(req: TripRequest):
-    if req.budget_tier not in ("low", "medium", "high"):
-        raise HTTPException(
-            status_code=422,
-            detail={"code": ERROR_INVALID_REQUEST, "message": "budget_tier must be low, medium, or high"},
-        )
-    if req.num_days < 1 or req.num_days > 14:
+    req_dict = req.model_dump()
+    num_days = req.num_days or 3
+    if num_days < 1 or num_days > 14:
         raise HTTPException(
             status_code=422,
             detail={"code": ERROR_INVALID_REQUEST, "message": "num_days must be between 1 and 14"},
@@ -92,29 +56,69 @@ def plan_trip(req: TripRequest):
 
     initial_state = {
         "destination": req.destination,
-        "num_days": req.num_days,
-        "budget_tier": req.budget_tier,
+        "num_days": num_days,
+        "start_date": req.start_date,
+        "end_date": req.end_date,
+        "budget_tier": req.budget_tier or "medium",
+        "target_daily_budget_inr": req.target_daily_budget_inr,
+        "target_total_budget_inr": req.target_total_budget_inr,
     }
     final_state = trip_graph.invoke(initial_state)
 
     if final_state.get("itinerary") is None:
         err = final_state.get("error") or {"code": "UNKNOWN_ERROR", "message": "itinerary generation failed"}
-        # Unknown-destination errors are a client mistake (400), everything else is a server-side failure (500).
-        status = 400 if err["code"] == "UNKNOWN_DESTINATION" else 500
+        status = 400 if err.get("code") == "UNKNOWN_DESTINATION" else 500
         raise HTTPException(status_code=status, detail=err)
+
+    daily_ceiling = resolve_budget_ceiling(final_state)
+    places = final_state.get("places_data", [])
+    cost_summary = calculate_cost_breakdown(final_state["itinerary"], places, daily_ceiling)
 
     return {
         "success": True,
         "trip_id": final_state.get("trip_id"),
         "itinerary": final_state["itinerary"],
-        "cost_breakdown": build_cost_breakdown(
-            final_state["itinerary"], final_state.get("places_data", []), req.budget_tier
-        ),
+        "weather_data": final_state.get("weather_data"),
+        "cost_summary": cost_summary,
+        "daily_budget_ceiling_inr": daily_ceiling,
+        "places_data": places,
         "weather_used": final_state.get("weather_data") is not None,
         "validation_issues_found_and_fixed": final_state.get("validation_issues", []),
         "validation_issues_still_present": final_state.get("validation_issues_remaining", []),
         "critique_issues_found_and_fixed": final_state.get("critique_issues", []),
     }
+
+
+@app.post("/adjust-budget")
+def adjust_budget(req: BudgetAdjustRequest):
+    try:
+        result = replan_itinerary_with_delta(
+            destination=req.destination,
+            num_days=req.num_days,
+            start_date=req.start_date,
+            end_date=req.end_date,
+            current_itinerary=req.itinerary,
+            current_daily_budget_inr=req.current_daily_budget_inr,
+            delta_inr=req.adjustment_delta_inr,
+            weather_data=req.weather_data,
+        )
+        places = result["places_data"]
+        new_ceiling = result["new_daily_budget_inr"]
+        cost_summary = calculate_cost_breakdown(result["itinerary"], places, new_ceiling)
+
+        return {
+            "success": True,
+            "itinerary": result["itinerary"],
+            "cost_summary": cost_summary,
+            "daily_budget_ceiling_inr": new_ceiling,
+            "adjustment_delta_inr": req.adjustment_delta_inr,
+            "validation_issues_still_present": result.get("validation_issues", []),
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "REPLAN_FAILED", "message": f"Budget adjustment failed: {str(e)}"},
+        )
 
 
 @app.get("/trips/{trip_id}")
@@ -128,18 +132,31 @@ def get_trip_by_id(trip_id: int):
     return {"success": True, **trip}
 
 
-@app.get("/")
+@app.get("/health")
 def health():
     return {"status": "ok"}
 
 
-# Serves the demo UI at /app so the frontend is reachable from the live URL
-# itself, not just by opening the HTML file locally. Kept separate from "/"
-# on purpose -- "/" stays a plain health check, already relied on by
-# Render's own uptime monitoring and by earlier testing.
-_FRONTEND_PATH = os.path.join(os.path.dirname(__file__), "..", "frontend", "index.html")
+_DIST_PATH = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
+_LEGACY_FRONTEND_PATH = os.path.join(os.path.dirname(__file__), "..", "frontend", "index.html")
 
 
-@app.get("/app")
-def serve_frontend():
-    return FileResponse(_FRONTEND_PATH)
+# Serve compiled modern React frontend if dist exists, or fallback to index.html
+if os.path.exists(_DIST_PATH):
+    app.mount("/assets", StaticFiles(directory=os.path.join(_DIST_PATH, "assets")), name="assets")
+
+    @app.get("/app")
+    @app.get("/app/{full_path:path}")
+    def serve_react_app(full_path: str = ""):
+        index_file = os.path.join(_DIST_PATH, "index.html")
+        return FileResponse(index_file)
+
+    @app.get("/")
+    def root():
+        index_file = os.path.join(_DIST_PATH, "index.html")
+        return FileResponse(index_file)
+else:
+    @app.get("/app")
+    @app.get("/")
+    def serve_frontend():
+        return FileResponse(_LEGACY_FRONTEND_PATH)

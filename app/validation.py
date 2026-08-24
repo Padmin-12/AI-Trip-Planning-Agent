@@ -6,28 +6,41 @@ free, instant answer. The LLM critic (see graph.py) is reserved for judgment cal
 that genuinely need reasoning -- e.g. "does this activity make sense given the
 weather" -- which don't reduce to a rule.
 """
-from typing import Dict, List
+from typing import Dict, List, Any, Optional
 
-# Rough per-day spend ceiling in INR per budget tier. Deliberately simple --
-# the goal is to catch a real tier violation (a "low" budget day that's
-# actually expensive), not to model real trip economics precisely.
-BUDGET_CEILING_INR = {
-    "low": 1500,
-    "medium": 3500,
-    "high": 10000,
+# Default per-day spend ceilings in INR per budget tier if not explicitly specified.
+# Representing realistic daily activity budgets.
+BUDGET_CEILINGS_INR = {
+    "low": 2500,       # Budget tier: ₹1,500 - ₹2,500 / day
+    "medium": 5000,    # Medium tier: ₹3,500 - ₹5,000 / day
+    "high": 12000,     # Luxury tier: ₹8,000 - ₹12,000+ / day
 }
+
+
+def resolve_budget_ceiling(request: dict) -> int:
+    """Calculates the active daily budget ceiling in INR."""
+    if request.get("target_daily_budget_inr"):
+        return max(int(request["target_daily_budget_inr"]), 500)
+
+    if request.get("target_total_budget_inr") and request.get("num_days"):
+        num_days = max(int(request["num_days"]), 1)
+        return max(int(request["target_total_budget_inr"]) // num_days, 500)
+
+    tier = str(request.get("budget_tier", "medium")).lower()
+    return BUDGET_CEILINGS_INR.get(tier, BUDGET_CEILINGS_INR["medium"])
 
 
 def validate_itinerary(itinerary: dict, request: dict, places_lookup: Dict[str, dict]) -> List[str]:
     """Returns a list of concrete, specific issues. Empty list means valid."""
     issues: List[str] = []
 
-    if itinerary.get("num_days") != request["num_days"]:
-        issues.append(
-            f"itinerary has {itinerary.get('num_days')} days but {request['num_days']} were requested"
-        )
+    req_days = request.get("num_days")
+    itin_days = itinerary.get("num_days") or len(itinerary.get("days", []))
 
-    ceiling = BUDGET_CEILING_INR.get(request["budget_tier"], BUDGET_CEILING_INR["medium"])
+    if req_days and itin_days != req_days:
+        issues.append(f"itinerary has {itin_days} days but {req_days} were requested")
+
+    ceiling = resolve_budget_ceiling(request)
     seen_places = set()
 
     for day in itinerary.get("days", []):
@@ -50,8 +63,56 @@ def validate_itinerary(itinerary: dict, request: dict, places_lookup: Dict[str, 
 
         if day_cost > ceiling:
             issues.append(
-                f"day {day_num}: estimated cost \u20b9{day_cost} exceeds the "
-                f"{request['budget_tier']} budget ceiling of \u20b9{ceiling}/day"
+                f"day {day_num}: estimated cost ₹{day_cost} exceeds the budget ceiling of ₹{ceiling}/day"
             )
 
     return issues
+
+
+def calculate_cost_breakdown(itinerary: dict, places_data: list, daily_ceiling: int) -> Dict[str, Any]:
+    """Computes detailed cost items, daily totals, overall trip cost, and budget adherence."""
+    places_lookup = {p["name"]: p for p in places_data}
+
+    breakdown = []
+    total_trip_cost = 0
+    num_days = len(itinerary.get("days", []))
+
+    for day in itinerary.get("days", []):
+        items = []
+        day_total = 0
+        for activity in day.get("activities", []):
+            place = places_lookup.get(activity)
+            cost = place.get("estimated_cost_inr", 0) if place else 0
+            duration = place.get("duration_hrs", 2) if place else 2
+            indoor = place.get("indoor", False) if place else False
+
+            items.append({
+                "name": activity,
+                "cost_inr": cost,
+                "duration_hrs": duration,
+                "indoor": indoor,
+            })
+            day_total += cost
+
+        total_trip_cost += day_total
+        breakdown.append({
+            "day": day.get("day"),
+            "date": day.get("date"),
+            "date_note": day.get("date_note", ""),
+            "weather_note": day.get("weather_note", ""),
+            "items": items,
+            "total_inr": day_total,
+            "budget_ceiling_inr": daily_ceiling,
+            "over_budget": day_total > daily_ceiling,
+            "savings_inr": max(0, daily_ceiling - day_total),
+        })
+
+    total_budget = daily_ceiling * max(num_days, 1)
+    return {
+        "days": breakdown,
+        "total_cost_inr": total_trip_cost,
+        "total_budget_ceiling_inr": total_budget,
+        "daily_average_cost_inr": round(total_trip_cost / max(num_days, 1), 0),
+        "is_within_budget": total_trip_cost <= total_budget,
+        "overall_savings_inr": max(0, total_budget - total_trip_cost),
+    }

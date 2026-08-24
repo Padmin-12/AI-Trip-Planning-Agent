@@ -1,33 +1,6 @@
-"""
-The agent. 6 nodes, wired as:
-fetch_weather -> fetch_places -> plan_itinerary -> validate_itinerary -> critique_itinerary -> save_and_respond
-
-Why a graph and not one big function: each node has its own failure contract
-(retry-then-fallback for weather, retry-then-hard-fail for the LLM step,
-retry-with-feedback for both the deterministic validator and the AI critic)
-and each node is independently testable.
-
-Why two correction stages (validate_itinerary, then critique_itinerary) instead
-of one: they check different things for different reasons.
-  - validate_itinerary is deterministic code -- no LLM call, free, instant,
-    always correct. It catches things with a single right answer: does the
-    day count match, is a place repeated, does a day's real cost (computed
-    from actual INR figures) exceed the requested budget tier's ceiling.
-  - critique_itinerary is an LLM call -- reserved for judgment calls that
-    genuinely need reasoning and don't reduce to a rule: does this specific
-    activity make sense given the weather, is the day well-balanced.
-Don't ask an LLM to do arithmetic a for-loop can do reliably for free, and
-don't ask a for-loop to judge whether an outdoor trek is a bad idea in a
-thunderstorm.
-
-Each correction stage can trigger at most one refinement pass
-(MAX_REFINEMENT_ATTEMPTS), so the graph has a hard termination guarantee --
-worst case is 3 total LLM calls (plan, validate-refine, critique-refine),
-never an unbounded loop.
-"""
 import json
 import os
-from typing import TypedDict, Optional
+from typing import TypedDict, Optional, List, Dict, Any
 
 from dotenv import load_dotenv
 load_dotenv()  # reads .env in the project root into os.environ -- must run before genai.Client() below
@@ -40,7 +13,7 @@ from pydantic import ValidationError
 from app.weather import fetch_weather_with_retry
 from app.db import save_trip
 from app.schemas import Itinerary, ERROR_LLM_GENERATION_FAILED, ERROR_UNKNOWN_DESTINATION
-from app.validation import validate_itinerary as run_deterministic_validation
+from app.validation import validate_itinerary as run_deterministic_validation, resolve_budget_ceiling
 
 PLACES_PATH = os.path.join(os.path.dirname(__file__), "places_data.json")
 
@@ -53,7 +26,11 @@ MAX_REFINEMENT_ATTEMPTS = 1  # per correction stage -- hard cap, see module docs
 class TripState(TypedDict, total=False):
     destination: str
     num_days: int
-    budget_tier: str
+    start_date: Optional[str]
+    end_date: Optional[str]
+    budget_tier: Optional[str]
+    target_daily_budget_inr: Optional[int]
+    target_total_budget_inr: Optional[int]
     weather_data: Optional[dict]
     places_data: Optional[list]
     itinerary: Optional[dict]
@@ -67,9 +44,19 @@ class TripState(TypedDict, total=False):
 
 # ---- Node 1: fetch_weather ----
 def fetch_weather_node(state: TripState) -> TripState:
-    weather = fetch_weather_with_retry(state["destination"], state["num_days"])
-    # Soft fail by design: no weather is not a reason to kill the trip.
-    return {**state, "weather_data": weather}
+    weather = fetch_weather_with_retry(
+        destination=state["destination"],
+        num_days=state.get("num_days", 3),
+        start_date=state.get("start_date"),
+        end_date=state.get("end_date"),
+    )
+    # If weather resolved exact dates, sync back num_days / dates
+    updates = {"weather_data": weather}
+    if weather and "num_days" in weather:
+        updates["num_days"] = weather["num_days"]
+        updates["start_date"] = weather.get("start_date")
+        updates["end_date"] = weather.get("end_date")
+    return {**state, **updates}
 
 
 # ---- Node 2: fetch_places ----
@@ -89,34 +76,38 @@ def fetch_places_node(state: TripState) -> TripState:
 
 
 # ---- Node 3: plan_itinerary (the actual LLM call) ----
-# Uses Gemini's free tier via Google AI Studio -- no card, no cost.
-# Get a key at https://aistudio.google.com/apikey and set GEMINI_API_KEY.
-# Model names on the free tier change periodically -- if you get a 404 NOT_FOUND
-# error mentioning a model name, that's Google retiring the old one; the error
-# message itself tells you the current replacement to swap into _MODEL below.
-_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY", ""))
 
 _MODEL = "gemini-3.6-flash"
 
-_SYSTEM_PROMPT = """You are a trip itinerary planner. You will be given a destination,
-number of days, budget tier, a weather forecast (may be null), and a list of candidate
+_SYSTEM_PROMPT = """You are an expert trip itinerary planner. You will be given a destination,
+number of days, start/end dates, daily budget ceiling in INR, weather forecast data, and a list of candidate
 places, each with estimated_cost_inr, duration_hrs, and indoor (true/false).
 
 Return JSON matching exactly this shape:
 {
   "destination": string,
   "num_days": integer,
+  "start_date": string,
+  "end_date": string,
   "days": [
-    {"day": integer, "date_note": string, "weather_note": string, "activities": [string, ...]}
+    {
+      "day": integer,
+      "date": string,
+      "date_note": string,
+      "weather_note": string,
+      "activities": [string, ...]
+    }
   ]
 }
 
 Rules:
 - Distribute places across days so no day is empty and no place is repeated.
-- Respect budget_tier: keep each day's total estimated_cost_inr appropriate for the tier
-  (low tier should stay modest, high tier can include expensive places freely).
-- If weather_data shows rain or storms on a day, strongly prefer indoor: true places that day.
-- Use the exact place names as given -- do not invent places not in the provided list.
+- For each day, include the exact calendar "date" (YYYY-MM-DD) and a readable "date_note" (e.g. "Tue, Aug 25").
+- Provide an informative "weather_note" for each day (e.g., "Mainly Clear, 30°C, 15% rain probability").
+- Respect the daily budget ceiling: the sum of estimated_cost_inr for all activities in a day MUST be <= the daily ceiling.
+- If weather_data indicates rain (is_rainy: true or precipitation >= 50%), prioritize indoor: true places for that day.
+- Use the exact place names as given in the candidate list -- do not hallucinate places not in the provided list.
 """
 
 
@@ -130,10 +121,13 @@ def _extract_json(text: str) -> dict:
 
 
 def _call_llm(state: TripState, strict: bool = False) -> dict:
+    daily_ceiling = resolve_budget_ceiling(state)
     user_payload = {
         "destination": state["destination"],
-        "num_days": state["num_days"],
-        "budget_tier": state["budget_tier"],
+        "num_days": state.get("num_days", 3),
+        "start_date": state.get("start_date"),
+        "end_date": state.get("end_date"),
+        "daily_budget_ceiling_inr": daily_ceiling,
         "weather_data": state.get("weather_data"),
         "places": state.get("places_data", []),
     }
@@ -154,13 +148,15 @@ def _call_llm(state: TripState, strict: bool = False) -> dict:
 
 def plan_itinerary_node(state: TripState) -> TripState:
     """Calls the LLM, then structurally validates the result against the
-    Itinerary Pydantic schema -- catches wrong shape (missing field, wrong
-    type), not just invalid JSON syntax. Retries once, strict, on either
-    failure mode before giving up."""
+    Itinerary Pydantic schema."""
+    if state.get("error"):
+        return state
+
+    last_err = None
     for strict in (False, True):
         try:
             raw = _call_llm(state, strict=strict)
-            validated = Itinerary.model_validate(raw)  # raises ValidationError on wrong shape
+            validated = Itinerary.model_validate(raw)
             return {**state, "itinerary": validated.model_dump()}
         except (json.JSONDecodeError, ValidationError, Exception) as err:
             last_err = err
@@ -179,46 +175,40 @@ def plan_itinerary_node(state: TripState) -> TripState:
 # ---- Node 4: validate_itinerary (deterministic, no LLM) ----
 def validate_itinerary_node(state: TripState) -> TripState:
     if state.get("itinerary") is None:
-        return state  # plan_itinerary already failed
+        return state
 
     places_lookup = {p["name"]: p for p in state.get("places_data", [])}
-    request = {"num_days": state["num_days"], "budget_tier": state["budget_tier"]}
-
-    issues = run_deterministic_validation(state["itinerary"], request, places_lookup)
+    issues = run_deterministic_validation(state["itinerary"], state, places_lookup)
     if not issues:
         return {**state, "validation_issues": []}
 
     if state.get("refinement_attempts", 0) >= MAX_REFINEMENT_ATTEMPTS:
-        # Hit the cap -- ship what we have with the issues disclosed, don't loop.
         return {**state, "validation_issues": issues}
 
     try:
         refined = _call_llm_with_feedback(state, issues)
-        Itinerary.model_validate(refined)  # re-check shape after refinement too
-
-        # Don't trust the refinement blindly -- an LLM fixing one flagged issue
-        # is not guaranteed to fix all of them, or to avoid introducing a new
-        # one. Re-run the same free, deterministic check against the refined
-        # output before deciding what actually got fixed.
-        remaining_issues = run_deterministic_validation(refined, request, places_lookup)
+        Itinerary.model_validate(refined)
+        remaining_issues = run_deterministic_validation(refined, state, places_lookup)
 
         return {
             **state,
             "itinerary": refined,
-            "validation_issues": issues,           # what was originally found
-            "validation_issues_remaining": remaining_issues,  # honestly, what's still wrong after one attempt
+            "validation_issues": issues,
+            "validation_issues_remaining": remaining_issues,
             "refinement_attempts": state.get("refinement_attempts", 0) + 1,
         }
     except Exception:
-        # Refinement attempt failed -- ship the original, disclose the issues.
         return {**state, "validation_issues": issues, "validation_issues_remaining": issues}
 
 
 def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
+    daily_ceiling = resolve_budget_ceiling(state)
     user_payload = {
         "destination": state["destination"],
-        "num_days": state["num_days"],
-        "budget_tier": state["budget_tier"],
+        "num_days": state.get("num_days", 3),
+        "start_date": state.get("start_date"),
+        "end_date": state.get("end_date"),
+        "daily_budget_ceiling_inr": daily_ceiling,
         "weather_data": state.get("weather_data"),
         "places": state.get("places_data", []),
         "previous_attempt": state["itinerary"],
@@ -237,9 +227,6 @@ def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
 
 
 # ---- Node 5: critique_itinerary (AI reflection -- semantic checks only) ----
-# Deliberately narrow scope: duplicate places and budget-ceiling math are
-# already caught deterministically in validate_itinerary_node. This node is
-# reserved for judgment calls a for-loop can't make.
 _CRITIQUE_SYSTEM_PROMPT = """You are a QA reviewer for a trip itinerary. Deterministic
 checks (duplicate places, budget math, day count) have already run and passed --
 do not re-check those. Only flag genuine judgment-call problems:
@@ -259,7 +246,7 @@ Do not invent nitpicks. If nothing genuinely violates the above, return valid: t
 def _call_critique(state: TripState) -> dict:
     payload = {
         "destination": state["destination"],
-        "budget_tier": state["budget_tier"],
+        "budget_tier": state.get("budget_tier"),
         "weather_data": state.get("weather_data"),
         "places_available": state.get("places_data", []),
         "generated_itinerary": state["itinerary"],
@@ -307,9 +294,9 @@ def critique_itinerary_node(state: TripState) -> TripState:
 # ---- Node 6: save_and_respond ----
 def save_and_respond_node(state: TripState) -> TripState:
     if state.get("itinerary") is None:
-        return state  # error already set upstream, propagates to API as clean error
+        return state
     trip_id = save_trip(
-        state["destination"], state["num_days"], state["budget_tier"], state["itinerary"]
+        state["destination"], state["num_days"], str(state.get("budget_tier", "medium")), state["itinerary"]
     )
     return {**state, "trip_id": trip_id}
 
@@ -335,3 +322,70 @@ def build_graph():
 
 
 trip_graph = build_graph()
+
+
+def replan_itinerary_with_delta(
+    destination: str,
+    num_days: int,
+    start_date: Optional[str],
+    end_date: Optional[str],
+    current_itinerary: dict,
+    current_daily_budget_inr: int,
+    delta_inr: int,
+    weather_data: Optional[dict] = None,
+) -> Dict[str, Any]:
+    """Agentic re-planning loop triggered when the user adjusts their budget (+/- ₹X).
+    Modifies activities to satisfy the new ceiling without completely discarding the original plan.
+    """
+    key = destination.strip().lower()
+    places = ALL_PLACES.get(key, [])
+    places_lookup = {p["name"]: p for p in places}
+
+    new_daily_ceiling = max(current_daily_budget_inr + delta_inr, 500)
+
+    replan_prompt = f"""You are adjusting an existing travel itinerary based on a user's budget change.
+Original daily budget: ₹{current_daily_budget_inr}
+Adjustment: {'+' if delta_inr > 0 else ''}₹{delta_inr}
+New target daily budget ceiling: ₹{new_daily_ceiling}
+
+Candidate Places available:
+{json.dumps(places, indent=2)}
+
+Previous Itinerary:
+{json.dumps(current_itinerary, indent=2)}
+
+Weather info:
+{json.dumps(weather_data, indent=2) if weather_data else "null"}
+
+Task:
+- Modify the activity choices across each day so the total cost of each day stays within ₹{new_daily_ceiling}.
+- If the budget increased (+₹{delta_inr}), swap in richer, premium, or more engaging activities where possible.
+- If the budget decreased (-₹{abs(delta_inr)}), swap in budget-friendly or free alternatives.
+- Preserve unchanged days or good pairings if they already fit the new budget.
+- Return ONLY valid JSON matching the exact Itinerary schema.
+"""
+
+    resp = _client.models.generate_content(
+        model=_MODEL,
+        contents=replan_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_SYSTEM_PROMPT,
+            response_mime_type="application/json",
+        ),
+    )
+    raw = _extract_json(resp.text)
+    validated = Itinerary.model_validate(raw)
+
+    validation_state = {
+        "num_days": num_days,
+        "target_daily_budget_inr": new_daily_ceiling,
+    }
+    issues = run_deterministic_validation(validated.model_dump(), validation_state, places_lookup)
+
+    return {
+        "itinerary": validated.model_dump(),
+        "new_daily_budget_inr": new_daily_ceiling,
+        "delta_inr": delta_inr,
+        "validation_issues": issues,
+        "places_data": places,
+    }
