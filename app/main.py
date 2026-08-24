@@ -17,7 +17,14 @@ from app.schemas import (
 )
 from app.validation import resolve_budget_ceiling, calculate_cost_breakdown
 
-app = FastAPI(title="Trip Planning Agent")
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(title="Trip Planning Agent", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -32,9 +39,6 @@ def error_body(code: str, message: str) -> dict:
     return {"success": False, "error": {"code": code, "message": message}}
 
 
-@app.on_event("startup")
-def on_startup():
-    init_db()
 
 
 @app.exception_handler(HTTPException)

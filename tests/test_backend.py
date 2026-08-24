@@ -85,3 +85,17 @@ def test_validation_and_cost_breakdown():
     assert breakdown["days"][0]["over_budget"] is False
     assert breakdown["days"][1]["total_inr"] == 3000
     assert breakdown["days"][1]["over_budget"] is True
+
+
+def test_api_health_and_app_routes():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json() == {"status": "ok"}
+
+    app_resp = client.get("/app")
+    assert app_resp.status_code == 200
+
