@@ -70,16 +70,26 @@ def validate_itinerary(itinerary: dict, request: dict, places_lookup: Dict[str, 
 
 
 def calculate_cost_breakdown(itinerary: dict, places_data: list, daily_ceiling: int) -> Dict[str, Any]:
-    """Computes detailed cost items, daily totals, overall trip cost, and budget adherence."""
+    """Computes detailed full-trip cost breakdown (Stay + Meals + Transport + Activities)."""
     places_lookup = {p["name"]: p for p in places_data}
 
     breakdown = []
     total_trip_cost = 0
+    total_activities_cost = 0
+    total_stay_cost = 0
+    total_food_cost = 0
+    total_transport_cost = 0
     num_days = len(itinerary.get("days", []))
+
+    # Realistic daily baseline allocations based on daily ceiling
+    # Stay: ~45%, Meals: ~22%, Transport: ~13%, leaving ~20% for curated activities
+    stay_per_day = int(daily_ceiling * 0.45)
+    food_per_day = int(daily_ceiling * 0.22)
+    transport_per_day = int(daily_ceiling * 0.13)
 
     for day in itinerary.get("days", []):
         items = []
-        day_total = 0
+        day_activities_cost = 0
         for activity in day.get("activities", []):
             place = places_lookup.get(activity)
             cost = place.get("estimated_cost_inr", 0) if place else 0
@@ -92,15 +102,25 @@ def calculate_cost_breakdown(itinerary: dict, places_data: list, daily_ceiling: 
                 "duration_hrs": duration,
                 "indoor": indoor,
             })
-            day_total += cost
+            day_activities_cost += cost
 
+        day_total = stay_per_day + food_per_day + transport_per_day + day_activities_cost
         total_trip_cost += day_total
+        total_activities_cost += day_activities_cost
+        total_stay_cost += stay_per_day
+        total_food_cost += food_per_day
+        total_transport_cost += transport_per_day
+
         breakdown.append({
             "day": day.get("day"),
             "date": day.get("date"),
             "date_note": day.get("date_note", ""),
             "weather_note": day.get("weather_note", ""),
             "items": items,
+            "stay_cost_inr": stay_per_day,
+            "food_cost_inr": food_per_day,
+            "transport_cost_inr": transport_per_day,
+            "activities_cost_inr": day_activities_cost,
             "total_inr": day_total,
             "budget_ceiling_inr": daily_ceiling,
             "over_budget": day_total > daily_ceiling,
@@ -111,8 +131,13 @@ def calculate_cost_breakdown(itinerary: dict, places_data: list, daily_ceiling: 
     return {
         "days": breakdown,
         "total_cost_inr": total_trip_cost,
+        "total_activities_cost_inr": total_activities_cost,
+        "total_stay_cost_inr": total_stay_cost,
+        "total_food_cost_inr": total_food_cost,
+        "total_transport_cost_inr": total_transport_cost,
         "total_budget_ceiling_inr": total_budget,
         "daily_average_cost_inr": round(total_trip_cost / max(num_days, 1), 0),
         "is_within_budget": total_trip_cost <= total_budget,
         "overall_savings_inr": max(0, total_budget - total_trip_cost),
     }
+

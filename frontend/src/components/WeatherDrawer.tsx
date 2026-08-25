@@ -32,7 +32,7 @@ export const WeatherDrawer: React.FC<WeatherDrawerProps> = ({ weatherData }) => 
       >
         <CloudSun className="w-4 h-4" />
         <span>
-          Weather Source: {weatherData.forecast_summary} ({weatherData.is_live_forecast ? '🟢 Live Open-Meteo' : '🟡 Seasonal Estimate'})
+          Forecast Overview: {weatherData.is_live_forecast ? 'Live 16-Day Forecast' : 'Seasonal Climate Estimate'}
         </span>
         <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{isOpen ? '▲ Hide' : '▼ View Details'}</span>
       </div>
@@ -51,8 +51,8 @@ export const WeatherDrawer: React.FC<WeatherDrawerProps> = ({ weatherData }) => 
             <Info className="w-3.5 h-3.5" />
             <span>
               {weatherData.is_live_forecast
-                ? 'Accurate daily forecast fetched directly for your trip calendar window.'
-                : 'Note: Live Open-Meteo forecasts are available within 16 days of trip dates. Historical climate trends were used to sequence indoor/outdoor activities.'}
+                ? 'Accurate daily weather data fetched for your travel dates to sequence indoor & outdoor activities.'
+                : 'Seasonal climate trends were used to sequence indoor and outdoor experiences.'}
             </span>
           </div>
 

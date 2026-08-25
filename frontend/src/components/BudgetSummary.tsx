@@ -51,6 +51,35 @@ export const BudgetSummary: React.FC<BudgetSummaryProps> = ({
         </div>
       </div>
 
+      {/* Full Trip Category Breakdown */}
+      {(costSummary.total_stay_cost_inr || costSummary.total_activities_cost_inr) && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+          gap: '8px',
+          margin: '14px 0',
+          padding: '10px 14px',
+          background: 'rgba(255, 255, 255, 0.03)',
+          borderRadius: '8px',
+          border: '1px solid rgba(255, 255, 255, 0.06)',
+          fontFamily: 'var(--font-mono)',
+          fontSize: '12px',
+        }}>
+          <div style={{ color: 'var(--text-secondary)' }}>
+            🏨 Stay: <strong style={{ color: 'var(--text-primary)' }}>₹{(costSummary.total_stay_cost_inr || 0).toLocaleString('en-IN')}</strong>
+          </div>
+          <div style={{ color: 'var(--text-secondary)' }}>
+            🍽️ Meals: <strong style={{ color: 'var(--text-primary)' }}>₹{(costSummary.total_food_cost_inr || 0).toLocaleString('en-IN')}</strong>
+          </div>
+          <div style={{ color: 'var(--text-secondary)' }}>
+            🚗 Travel: <strong style={{ color: 'var(--text-primary)' }}>₹{(costSummary.total_transport_cost_inr || 0).toLocaleString('en-IN')}</strong>
+          </div>
+          <div style={{ color: 'var(--text-secondary)' }}>
+            🎟️ Activities: <strong style={{ color: 'var(--accent-amber)' }}>₹{(costSummary.total_activities_cost_inr || 0).toLocaleString('en-IN')}</strong>
+          </div>
+        </div>
+      )}
+
       {/* Dynamic Budget Adjustment Section */}
       <div className="adjuster-section">
         <div className="adjuster-label">

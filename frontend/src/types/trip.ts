@@ -28,6 +28,10 @@ export interface DayCostBreakdown {
   date_note?: string;
   weather_note?: string;
   items: ActivityItem[];
+  stay_cost_inr?: number;
+  food_cost_inr?: number;
+  transport_cost_inr?: number;
+  activities_cost_inr?: number;
   total_inr: number;
   budget_ceiling_inr: number;
   over_budget: boolean;
@@ -37,11 +41,16 @@ export interface DayCostBreakdown {
 export interface CostSummary {
   days: DayCostBreakdown[];
   total_cost_inr: number;
+  total_activities_cost_inr?: number;
+  total_stay_cost_inr?: number;
+  total_food_cost_inr?: number;
+  total_transport_cost_inr?: number;
   total_budget_ceiling_inr: number;
   daily_average_cost_inr: number;
   is_within_budget: boolean;
   overall_savings_inr: number;
 }
+
 
 export interface WeatherDay {
   day_index: number;
