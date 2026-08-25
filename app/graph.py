@@ -11,16 +11,17 @@ from google.genai import types
 from pydantic import ValidationError
 
 from app.weather import fetch_weather_with_retry
+from app.rag import retrieve_places
 from app.db import save_trip
 from app.schemas import Itinerary, ERROR_LLM_GENERATION_FAILED, ERROR_UNKNOWN_DESTINATION
 from app.validation import validate_itinerary as run_deterministic_validation, resolve_budget_ceiling
 
 PLACES_PATH = os.path.join(os.path.dirname(__file__), "places_data.json")
 
-with open(PLACES_PATH) as f:
+with open(PLACES_PATH, "r", encoding="utf-8") as f:
     ALL_PLACES = json.load(f)
 
-MAX_REFINEMENT_ATTEMPTS = 1  # per correction stage -- hard cap, see module docstring
+MAX_REFINEMENT_ATTEMPTS = 1  # per correction stage -- hard cap to guarantee loop termination
 
 
 class TripState(TypedDict, total=False):
@@ -37,8 +38,10 @@ class TripState(TypedDict, total=False):
     validation_issues: Optional[list]
     validation_issues_remaining: Optional[list]
     critique_issues: Optional[list]
+    current_refinement_stage: Optional[str]  # "validation" or "critique"
+    current_issues_to_fix: Optional[list]
     refinement_attempts: int
-    error: Optional[dict]  # {"code": str, "message": str} -- never a raw exception
+    error: Optional[dict]  # {"code": str, "message": str}
     trip_id: Optional[int]
 
 
@@ -50,7 +53,6 @@ def fetch_weather_node(state: TripState) -> TripState:
         start_date=state.get("start_date"),
         end_date=state.get("end_date"),
     )
-    # If weather resolved exact dates, sync back num_days / dates
     updates = {"weather_data": weather}
     if weather and "num_days" in weather:
         updates["num_days"] = weather["num_days"]
@@ -59,10 +61,14 @@ def fetch_weather_node(state: TripState) -> TripState:
     return {**state, **updates}
 
 
-# ---- Node 2: fetch_places ----
+# ---- Node 2: fetch_places (ChromaDB RAG Layer) ----
 def fetch_places_node(state: TripState) -> TripState:
-    key = state["destination"].strip().lower()
-    places = ALL_PLACES.get(key)
+    dest = state["destination"].strip()
+    query_context = "popular attractions, cultural sightseeing, outdoor adventures, scenic highlights, indoor cafes"
+    if state.get("weather_data") and any(d.get("is_rainy") for d in state["weather_data"].get("days", [])):
+        query_context += ", indoor museums, sheltered entertainment"
+
+    places = retrieve_places(destination=dest, query_text=query_context, limit=10)
     if not places:
         return {
             **state,
@@ -75,7 +81,7 @@ def fetch_places_node(state: TripState) -> TripState:
     return {**state, "places_data": places}
 
 
-# ---- Node 3: plan_itinerary (the actual LLM call) ----
+# ---- Node 3: plan_itinerary (Initial LLM Pass) ----
 _client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY", ""))
 
 _MODEL = "gemini-3.6-flash"
@@ -147,8 +153,6 @@ def _call_llm(state: TripState, strict: bool = False) -> dict:
 
 
 def plan_itinerary_node(state: TripState) -> TripState:
-    """Calls the LLM, then structurally validates the result against the
-    Itinerary Pydantic schema."""
     if state.get("error"):
         return state
 
@@ -172,35 +176,34 @@ def plan_itinerary_node(state: TripState) -> TripState:
     }
 
 
-# ---- Node 4: validate_itinerary (deterministic, no LLM) ----
+# ---- Node 4: validate_itinerary (Deterministic Arithmetic & Duplicate Check) ----
 def validate_itinerary_node(state: TripState) -> TripState:
-    if state.get("itinerary") is None:
+    if state.get("itinerary") is None or state.get("error") is not None:
         return state
 
     places_lookup = {p["name"]: p for p in state.get("places_data", [])}
     issues = run_deterministic_validation(state["itinerary"], state, places_lookup)
+
     if not issues:
-        return {**state, "validation_issues": []}
-
-    if state.get("refinement_attempts", 0) >= MAX_REFINEMENT_ATTEMPTS:
-        return {**state, "validation_issues": issues}
-
-    try:
-        refined = _call_llm_with_feedback(state, issues)
-        Itinerary.model_validate(refined)
-        remaining_issues = run_deterministic_validation(refined, state, places_lookup)
-
         return {
             **state,
-            "itinerary": refined,
-            "validation_issues": issues,
-            "validation_issues_remaining": remaining_issues,
-            "refinement_attempts": state.get("refinement_attempts", 0) + 1,
+            "validation_issues": [],
+            "validation_issues_remaining": [],
+            "current_refinement_stage": "validation",
+            "current_issues_to_fix": [],
         }
-    except Exception:
-        return {**state, "validation_issues": issues, "validation_issues_remaining": issues}
+
+    is_post_refinement = state.get("refinement_attempts", 0) > 0
+    return {
+        **state,
+        "validation_issues": state.get("validation_issues") or issues,
+        "validation_issues_remaining": issues if is_post_refinement else [],
+        "current_refinement_stage": "validation",
+        "current_issues_to_fix": issues,
+    }
 
 
+# ---- Node 5: refine_itinerary (Targeted Reflection Pass) ----
 def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
     daily_ceiling = resolve_budget_ceiling(state)
     user_payload = {
@@ -226,7 +229,27 @@ def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
     return _extract_json(resp.text)
 
 
-# ---- Node 5: critique_itinerary (AI reflection -- semantic checks only) ----
+def refine_itinerary_node(state: TripState) -> TripState:
+    issues = state.get("current_issues_to_fix") or []
+    if not issues:
+        return state
+
+    try:
+        refined = _call_llm_with_feedback(state, issues)
+        validated = Itinerary.model_validate(refined)
+        return {
+            **state,
+            "itinerary": validated.model_dump(),
+            "refinement_attempts": state.get("refinement_attempts", 0) + 1,
+        }
+    except Exception:
+        return {
+            **state,
+            "refinement_attempts": state.get("refinement_attempts", 0) + 1,
+        }
+
+
+# ---- Node 6: critique_itinerary (AI Semantic Reflection) ----
 _CRITIQUE_SYSTEM_PROMPT = """You are a QA reviewer for a trip itinerary. Deterministic
 checks (duplicate places, budget math, day count) have already run and passed --
 do not re-check those. Only flag genuine judgment-call problems:
@@ -263,35 +286,37 @@ def _call_critique(state: TripState) -> dict:
 
 
 def critique_itinerary_node(state: TripState) -> TripState:
-    if state.get("itinerary") is None:
+    if state.get("itinerary") is None or state.get("error") is not None:
         return state
 
     try:
         critique = _call_critique(state)
     except Exception:
-        return {**state, "critique_issues": ["critique step failed to run"]}
-
-    if critique.get("valid", True):
-        return {**state, "critique_issues": []}
-
-    issues = critique.get("issues", [])
-    if state.get("refinement_attempts", 0) >= MAX_REFINEMENT_ATTEMPTS:
-        return {**state, "critique_issues": issues}
-
-    try:
-        refined = _call_llm_with_feedback(state, issues)
-        Itinerary.model_validate(refined)
         return {
             **state,
-            "itinerary": refined,
-            "critique_issues": issues,
-            "refinement_attempts": state.get("refinement_attempts", 0) + 1,
+            "critique_issues": ["critique step failed to run"],
+            "current_refinement_stage": "critique",
+            "current_issues_to_fix": [],
         }
-    except Exception:
-        return {**state, "critique_issues": issues}
+
+    if critique.get("valid", True):
+        return {
+            **state,
+            "critique_issues": [],
+            "current_refinement_stage": "critique",
+            "current_issues_to_fix": [],
+        }
+
+    issues = critique.get("issues", [])
+    return {
+        **state,
+        "critique_issues": issues,
+        "current_refinement_stage": "critique",
+        "current_issues_to_fix": issues,
+    }
 
 
-# ---- Node 6: save_and_respond ----
+# ---- Node 7: save_and_respond ----
 def save_and_respond_node(state: TripState) -> TripState:
     if state.get("itinerary") is None:
         return state
@@ -301,12 +326,47 @@ def save_and_respond_node(state: TripState) -> TripState:
     return {**state, "trip_id": trip_id}
 
 
+# ---- Conditional Routing Functions ----
+def route_after_validation(state: TripState) -> str:
+    if state.get("error") is not None or state.get("itinerary") is None:
+        return "save_and_respond"
+
+    issues = state.get("current_issues_to_fix", [])
+    attempts = state.get("refinement_attempts", 0)
+
+    if issues and attempts < MAX_REFINEMENT_ATTEMPTS:
+        return "refine_itinerary"
+    return "critique_itinerary"
+
+
+def route_after_critique(state: TripState) -> str:
+    if state.get("error") is not None or state.get("itinerary") is None:
+        return "save_and_respond"
+
+    issues = state.get("current_issues_to_fix", [])
+    attempts = state.get("refinement_attempts", 0)
+
+    if issues and attempts < MAX_REFINEMENT_ATTEMPTS:
+        return "refine_itinerary"
+    return "save_and_respond"
+
+
+def route_after_refine(state: TripState) -> str:
+    stage = state.get("current_refinement_stage")
+    if stage == "validation":
+        return "validate_itinerary"
+    elif stage == "critique":
+        return "critique_itinerary"
+    return "save_and_respond"
+
+
 def build_graph():
     graph = StateGraph(TripState)
     graph.add_node("fetch_weather", fetch_weather_node)
     graph.add_node("fetch_places", fetch_places_node)
     graph.add_node("plan_itinerary", plan_itinerary_node)
     graph.add_node("validate_itinerary", validate_itinerary_node)
+    graph.add_node("refine_itinerary", refine_itinerary_node)
     graph.add_node("critique_itinerary", critique_itinerary_node)
     graph.add_node("save_and_respond", save_and_respond_node)
 
@@ -314,8 +374,39 @@ def build_graph():
     graph.add_edge("fetch_weather", "fetch_places")
     graph.add_edge("fetch_places", "plan_itinerary")
     graph.add_edge("plan_itinerary", "validate_itinerary")
-    graph.add_edge("validate_itinerary", "critique_itinerary")
-    graph.add_edge("critique_itinerary", "save_and_respond")
+
+    # Conditional cyclic edge from validation
+    graph.add_conditional_edges(
+        "validate_itinerary",
+        route_after_validation,
+        {
+            "refine_itinerary": "refine_itinerary",
+            "critique_itinerary": "critique_itinerary",
+            "save_and_respond": "save_and_respond",
+        }
+    )
+
+    # Conditional cyclic edge from critique
+    graph.add_conditional_edges(
+        "critique_itinerary",
+        route_after_critique,
+        {
+            "refine_itinerary": "refine_itinerary",
+            "save_and_respond": "save_and_respond",
+        }
+    )
+
+    # Cyclic return edge from refine_itinerary
+    graph.add_conditional_edges(
+        "refine_itinerary",
+        route_after_refine,
+        {
+            "validate_itinerary": "validate_itinerary",
+            "critique_itinerary": "critique_itinerary",
+            "save_and_respond": "save_and_respond",
+        }
+    )
+
     graph.add_edge("save_and_respond", END)
 
     return graph.compile()
@@ -334,11 +425,9 @@ def replan_itinerary_with_delta(
     delta_inr: int,
     weather_data: Optional[dict] = None,
 ) -> Dict[str, Any]:
-    """Agentic re-planning loop triggered when the user adjusts their budget (+/- ₹X).
-    Modifies activities to satisfy the new ceiling without completely discarding the original plan.
-    """
-    key = destination.strip().lower()
-    places = ALL_PLACES.get(key, [])
+    """Agentic re-planning loop triggered when the user adjusts their budget (+/- ₹X)."""
+    dest = destination.strip()
+    places = retrieve_places(destination=dest, limit=10)
     places_lookup = {p["name"]: p for p in places}
 
     new_daily_ceiling = max(current_daily_budget_inr + delta_inr, 500)
@@ -348,7 +437,7 @@ Original daily budget: ₹{current_daily_budget_inr}
 Adjustment: {'+' if delta_inr > 0 else ''}₹{delta_inr}
 New target daily budget ceiling: ₹{new_daily_ceiling}
 
-Candidate Places available:
+Candidate Places available (from Vector Knowledge Base):
 {json.dumps(places, indent=2)}
 
 Previous Itinerary:
