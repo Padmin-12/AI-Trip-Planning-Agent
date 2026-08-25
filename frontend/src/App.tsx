@@ -21,16 +21,14 @@ export const App: React.FC = () => {
   const handlePlanTrip = async (payload: TripRequestPayload) => {
     setLoading(true);
     setErrorMessage(null);
-    setStatusMessage('Connecting to LangGraph agent: fetching weather, querying places, planning, and running arithmetic check…');
+    setStatusMessage('');
     setTripResult(null);
 
     try {
       const data = await planTrip(payload);
       setTripResult(data);
-      setStatusMessage(`Trip #${data.trip_id || 'new'} generated successfully! Guaranteed within budget ceiling.`);
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to generate itinerary. Please try again.');
-      setStatusMessage('');
     } finally {
       setLoading(false);
     }
@@ -40,7 +38,6 @@ export const App: React.FC = () => {
     if (!tripResult) return;
     setAdjusting(true);
     setErrorMessage(null);
-    setStatusMessage(`Adjusting itinerary budget by ${delta > 0 ? '+' : ''}₹${delta}… Agent is re-balancing activities…`);
 
     try {
       const payload: BudgetAdjustPayload = {
@@ -62,13 +59,13 @@ export const App: React.FC = () => {
         daily_budget_ceiling_inr: res.daily_budget_ceiling_inr,
         validation_issues_still_present: res.validation_issues_still_present || [],
       });
-      setStatusMessage(`Itinerary adjusted to new budget ceiling of ₹${res.daily_budget_ceiling_inr}/day.`);
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to adjust budget.');
     } finally {
       setAdjusting(false);
     }
   };
+
 
   const handleCopySummary = () => {
     if (!tripResult) return;

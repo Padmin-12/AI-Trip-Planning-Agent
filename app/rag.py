@@ -94,7 +94,7 @@ def get_places_collection():
                 })
 
         if docs:
-            _collection.add(documents=docs, ids=ids, metadatas=metadatas)
+            _collection.upsert(documents=docs, ids=ids, metadatas=metadatas)
 
     return _collection
 

@@ -108,12 +108,12 @@ Return JSON matching exactly this shape:
 }
 
 Rules:
-- Distribute places across days so no day is empty and no place is repeated.
-- For each day, include the exact calendar "date" (YYYY-MM-DD) and a readable "date_note" (e.g. "Tue, Aug 25").
-- Provide an informative "weather_note" for each day (e.g., "Mainly Clear, 30°C, 15% rain probability").
-- Respect the daily budget ceiling: the sum of estimated_cost_inr for all activities in a day MUST be <= the daily ceiling.
-- If weather_data indicates rain (is_rainy: true or precipitation >= 50%), prioritize indoor: true places for that day.
-- Use the exact place names as given in the candidate list -- do not hallucinate places not in the provided list.
+- Pacing & Density: For each day, select 2 to 3 well-paced, complementary activities (e.g., Morning exploration, Afternoon museum/culture/lunch, Evening dining/sunset). Total active duration per day should be roughly 4 to 7 hours.
+- Distribute candidate places across days so no day is empty, and avoid repeating the exact same activity across different days unless specifically intended.
+- Budget Compliance: The sum of estimated_cost_inr for all activities in any given day MUST be <= the daily budget ceiling.
+- Strict Weather Safety: If weather_data for a day indicates rain, thunderstorms, or adverse weather (is_rainy: true, precipitation >= 50%, or rain in weather_note), YOU MUST ONLY SCHEDULE indoor: true places for that entire day. Never schedule outdoor activities (beaches, forts, water rafting, open treks) on a rainy day when indoor alternatives exist.
+- Use the exact place names as given in the candidate list -- do not invent or hallucinate places not in the provided list.
+- For each day, include the exact calendar "date" (YYYY-MM-DD), a readable "date_note" (e.g. "Fri, Oct 30"), and a clear "weather_note".
 """
 
 
@@ -217,7 +217,7 @@ def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
         "previous_attempt": state["itinerary"],
         "issues_to_fix": issues,
     }
-    system = _SYSTEM_PROMPT + "\n\nA review pass found problems in your previous attempt. Fix exactly the listed issues while keeping the rest of the itinerary intact where it was already correct."
+    system = _SYSTEM_PROMPT + "\n\nCRITICAL REVIEW FEEDBACK: A QA review detected issues in your previous attempt. You MUST resolve all listed issues (e.g. replacing outdoor activities on rainy days with indoor candidates, fixing budget overages, ensuring balanced 2-3 activities per day) while preserving the valid parts."
     resp = _client.models.generate_content(
         model=_MODEL,
         contents=json.dumps(user_payload),
@@ -227,6 +227,7 @@ def _call_llm_with_feedback(state: TripState, issues: list) -> dict:
         ),
     )
     return _extract_json(resp.text)
+
 
 
 def refine_itinerary_node(state: TripState) -> TripState:

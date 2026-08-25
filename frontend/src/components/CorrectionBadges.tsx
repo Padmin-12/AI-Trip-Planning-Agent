@@ -1,6 +1,5 @@
 import React from 'react';
-import { RefreshCw, AlertTriangle } from 'lucide-react';
-
+import { Sparkles, AlertCircle } from 'lucide-react';
 
 interface CorrectionBadgesProps {
   validationIssuesFixed?: string[];
@@ -21,21 +20,22 @@ export const CorrectionBadges: React.FC<CorrectionBadgesProps> = ({
     <div className="audit-badge-container">
       {allFixed.length > 0 && (
         <div className="audit-badge corrected">
-          <RefreshCw className="w-4 h-4" />
+          <Sparkles className="w-4 h-4 text-emerald-400" />
           <span>
-            <strong>Agent Self-Correction Triggered:</strong> {allFixed.join('; ')}
+            <strong>Schedule Optimization Applied:</strong> {allFixed.join('; ')}
           </span>
         </div>
       )}
 
       {remainingIssues.length > 0 && (
         <div className="audit-badge unresolved">
-          <AlertTriangle className="w-4 h-4" />
+          <AlertCircle className="w-4 h-4 text-amber-400" />
           <span>
-            <strong>Unresolved Constraint after 1 Refinement Pass:</strong> {remainingIssues.join('; ')}
+            <strong>Trip Notice:</strong> {remainingIssues.join('; ')}
           </span>
         </div>
       )}
     </div>
   );
 };
+

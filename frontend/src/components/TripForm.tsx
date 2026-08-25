@@ -2,26 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, MapPin, Wallet, Sparkles } from 'lucide-react';
 import { TripRequestPayload } from '../types/trip';
 
-
 interface TripFormProps {
   onSubmit: (payload: TripRequestPayload) => void;
   loading: boolean;
 }
 
+
 const BUDGET_TIERS = [
-  { id: 'low', name: 'Budget / Backpacker', range: '₹1,500 – ₹2,500 / day', defaultDaily: 2500 },
-  { id: 'medium', name: 'Moderate / Balanced', range: '₹3,500 – ₹5,000 / day', defaultDaily: 5000 },
-  { id: 'high', name: 'Luxury / Premium', range: '₹8,000 – ₹12,000+ / day', defaultDaily: 12000 },
+  { id: 'low', name: 'Budget', range: '₹1,500 – ₹2,500 / day', defaultDaily: 2500 },
+  { id: 'medium', name: 'Moderate', range: '₹3,500 – ₹5,000 / day', defaultDaily: 5000 },
+  { id: 'high', name: 'Luxury', range: '₹8,000 – ₹12,000+ / day', defaultDaily: 12000 },
 ];
 
 export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
   const [destination, setDestination] = useState('Goa');
   
-  // Default start date to tomorrow
-  const getTomorrowStr = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+  const getTodayStr = () => {
+    return new Date().toISOString().split('T')[0];
   };
 
   const getFutureStr = (daysAhead: number) => {
@@ -30,9 +27,12 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
     return d.toISOString().split('T')[0];
   };
 
-  const [startDate, setStartDate] = useState(getTomorrowStr());
-  const [endDate, setEndDate] = useState(getFutureStr(3));
-  const [numDays, setNumDays] = useState(3);
+  const todayStr = getTodayStr();
+  const max16DaysStr = getFutureStr(15); // 16 days live forecast window
+
+  const [startDate, setStartDate] = useState(getFutureStr(1));
+  const [endDate, setEndDate] = useState(getFutureStr(4));
+  const [numDays, setNumDays] = useState(4);
   const [selectedTier, setSelectedTier] = useState('medium');
   const [isCustomBudget, setIsCustomBudget] = useState(false);
   const [customDailyBudget, setCustomDailyBudget] = useState(4000);
@@ -44,14 +44,13 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
       const e = new Date(endDate);
       const diffTime = e.getTime() - s.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-      if (diffDays > 0 && diffDays <= 14) {
+      if (diffDays > 0 && diffDays <= 16) {
         setNumDays(diffDays);
       }
     }
   }, [startDate, endDate]);
 
   const handleSubmit = (e: React.FormEvent) => {
-
     e.preventDefault();
     const payload: TripRequestPayload = {
       destination: destination.trim(),
@@ -82,11 +81,11 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
               onChange={(e) => setDestination(e.target.value)}
               required
             >
-              <option value="Goa">Goa (Beaches & Heritage)</option>
-              <option value="Manali">Manali (Mountains & Cafes)</option>
+              <option value="Goa">Goa (Beaches, Forts & Cafes)</option>
+              <option value="Manali">Manali (Mountains & Valleys)</option>
               <option value="Jaipur">Jaipur (Forts & Royal Palaces)</option>
-              <option value="Udaipur">Udaipur (Lakes & Haveli Shows)</option>
-              <option value="Rishikesh">Rishikesh (Rafting & Ghats)</option>
+              <option value="Udaipur">Udaipur (Lakes & Cultural Shows)</option>
+              <option value="Rishikesh">Rishikesh (Ganges & Wellness)</option>
             </select>
           </div>
 
@@ -100,7 +99,10 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
               type="date"
               className="form-input"
               value={startDate}
-              min={new Date().toISOString().split('T')[0]}
+              min={todayStr}
+              max={max16DaysStr}
+              style={{ cursor: 'pointer' }}
+              onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
               onChange={(e) => setStartDate(e.target.value)}
               required
             />
@@ -110,20 +112,27 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
           <div className="form-group">
             <label className="form-label">
               <Calendar className="w-3.5 h-3.5 text-sky-400" />
-              End Date ({numDays} Days)
+              End Date ({numDays} {numDays === 1 ? 'Day' : 'Days'})
             </label>
             <input
               type="date"
               className="form-input"
               value={endDate}
               min={startDate}
+              max={max16DaysStr}
+              style={{ cursor: 'pointer' }}
+              onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
               onChange={(e) => setEndDate(e.target.value)}
               required
             />
           </div>
         </div>
 
-        {/* Budget Selection with Explicit Price Ranges */}
+        <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '-8px', marginBottom: '16px' }}>
+          * Real-time weather forecasts are available up to 16 days in advance.
+        </p>
+
+        {/* Budget Selection with Clean 1-Word Labels */}
         <div className="form-group" style={{ marginBottom: '20px' }}>
           <label className="form-label">
             <Wallet className="w-3.5 h-3.5 text-emerald-400" />
@@ -179,10 +188,11 @@ export const TripForm: React.FC<TripFormProps> = ({ onSubmit, loading }) => {
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button type="submit" className="btn-primary" disabled={loading}>
             <Sparkles className="w-4 h-4" />
-            {loading ? 'Agent Reasoning In Progress…' : 'Generate Verified Itinerary'}
+            {loading ? 'Curating Your Itinerary…' : 'Generate Itinerary'}
           </button>
         </div>
       </form>
     </div>
   );
 };
+

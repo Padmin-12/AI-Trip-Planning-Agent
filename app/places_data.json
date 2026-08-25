@@ -1,15 +1,15 @@
 {
   "goa": [
     {
-      "name": "Baga Beach",
+      "name": "Baga Beach Watersports",
       "destination": "goa",
-      "estimated_cost_inr": 200,
+      "estimated_cost_inr": 800,
       "duration_hrs": 3,
       "indoor": false,
-      "vibe": "Energetic beach & water sports",
+      "vibe": "Energetic beach & parasailing",
       "best_time": "Late afternoon to sunset",
-      "description": "Iconic North Goa beach known for bustling beach shacks, vibrant music, parasailing, and sunset views.",
-      "local_tips": "Avoid mid-day sun; shacks offer complimentary sunbeds if you order snacks or beverages."
+      "description": "Iconic North Goa beach known for beach shacks, parasailing, and sunset views.",
+      "local_tips": "Avoid mid-day sun; shacks offer complimentary sunbeds."
     },
     {
       "name": "Fort Aguada",
@@ -17,10 +17,65 @@
       "estimated_cost_inr": 200,
       "duration_hrs": 2,
       "indoor": false,
-      "vibe": "Portuguese coastal heritage",
-      "best_time": "Early morning or late afternoon",
-      "description": "Well-preserved 17th-century Portuguese fortress and lighthouse standing on Sinquerim Beach overlooking the Arabian Sea.",
-      "local_tips": "Great vantage point for photography; visit before 10 AM to beat the coastal heat."
+      "vibe": "Portuguese coastal fortress",
+      "best_time": "Morning (8:30 AM to 11:00 AM)",
+      "description": "17th-century Portuguese fortress and lighthouse overlooking the Arabian Sea.",
+      "local_tips": "Great vantage point for coastal photography; visit before 10 AM."
+    },
+    {
+      "name": "Houses of Goa Museum",
+      "destination": "goa",
+      "estimated_cost_inr": 300,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Eclectic Goan architecture museum",
+      "best_time": "Midday or rainy afternoon",
+      "description": "Unique multi-level ship-shaped museum in Salvador do Mundo showcasing traditional Indo-Portuguese architectural history.",
+      "local_tips": "Ideal indoor cultural shelter during rains; includes an adjacent Mario Miranda gallery."
+    },
+    {
+      "name": "Fontainhas Heritage Walk & Cafes",
+      "destination": "goa",
+      "estimated_cost_inr": 600,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Latin quarter cafes & art galleries",
+      "best_time": "Afternoon or evening",
+      "description": "Colorful Portuguese Latin Quarter in Panaji lined with historic bakeries, art cafes, and tiled balconies.",
+      "local_tips": "Stop by Confeitaria 31 De Janeiro for traditional Bebinca pastry and coffee."
+    },
+    {
+      "name": "Sahakari Spice Farm with Traditional Lunch",
+      "destination": "goa",
+      "estimated_cost_inr": 900,
+      "duration_hrs": 3,
+      "indoor": true,
+      "vibe": "Covered spice plantation & buffet dining",
+      "best_time": "Lunchtime (11:30 AM to 2:30 PM)",
+      "description": "Sprawling spice plantation tour followed by an authentic Goan buffet lunch served under covered pavilions.",
+      "local_tips": "Sheltered dining and guided plantation walk; refreshing lemongrass herbal drink upon arrival."
+    },
+    {
+      "name": "Dudhsagar Falls Safari",
+      "destination": "goa",
+      "estimated_cost_inr": 1800,
+      "duration_hrs": 5,
+      "indoor": false,
+      "vibe": "Jungle adventure & four-tiered cascade",
+      "best_time": "Early morning departure",
+      "description": "Majestic four-tiered waterfall on Mandovi River inside Bhagwan Mahaveer Sanctuary.",
+      "local_tips": "Requires a 4x4 jeep safari; mandatory life jackets provided for swimming."
+    },
+    {
+      "name": "Casino Royale Cruise",
+      "destination": "goa",
+      "estimated_cost_inr": 3500,
+      "duration_hrs": 4,
+      "indoor": true,
+      "vibe": "Luxury evening cruise & dinner",
+      "best_time": "Evening (7:00 PM onwards)",
+      "description": "Premier offshore cruise ship anchored on Mandovi River featuring dining, live music, and gaming floors.",
+      "local_tips": "Perfect indoor evening activity during coastal rains; smart casual dress code required."
     },
     {
       "name": "Anjuna Flea Market",
@@ -30,260 +85,349 @@
       "indoor": false,
       "vibe": "Bohemian shopping & live acoustic music",
       "best_time": "Wednesday afternoons",
-      "description": "Legendary flea market featuring handcrafted jewelry, spices, garments, boho souvenirs, and live acoustic music.",
-      "local_tips": "Polite bargaining is expected; carry cash as mobile payment connectivity can be patchy."
+      "description": "Legendary flea market featuring handcrafted jewelry, spices, garments, and boho souvenirs.",
+      "local_tips": "Polite bargaining is expected; carry cash."
     },
     {
-      "name": "Dudhsagar Falls",
+      "name": "Museum of Goa (MOG)",
+      "destination": "goa",
+      "estimated_cost_inr": 300,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Contemporary art space in Pilerne",
+      "best_time": "Afternoon",
+      "description": "Large indoor contemporary art museum curated by artist Subodh Kerkar depicting Goan history through installations.",
+      "local_tips": "Completely covered indoor exhibition space; great rainy day option."
+    },
+    {
+      "name": "Sundowner Dinner at Curlies Shack",
       "destination": "goa",
       "estimated_cost_inr": 1200,
-      "duration_hrs": 5,
-      "indoor": false,
-      "vibe": "Jungle adventure & four-tiered cascade",
-      "best_time": "Morning departure",
-      "description": "Majestic four-tiered waterfall located on the Mandovi River deep inside Bhagwan Mahaveer Sanctuary.",
-      "local_tips": "Requires a 4x4 jeep safari through the forest; mandatory life jackets provided for the natural plunge pool."
-    },
-    {
-      "name": "Casino Royale Cruise",
-      "destination": "goa",
-      "estimated_cost_inr": 3000,
-      "duration_hrs": 4,
+      "duration_hrs": 2,
       "indoor": true,
-      "vibe": "Luxury evening cruise & entertainment",
-      "best_time": "Evening to late night",
-      "description": "Premier offshore casino ship anchored on Mandovi River featuring multi-deck gaming floors, buffet dining, and live cultural shows.",
-      "local_tips": "Ideal indoor activity during rainy evenings; smart-casual dress code is strictly enforced."
+      "vibe": "Beachside sheltered seafood dining",
+      "best_time": "Sunset to late night",
+      "description": "Famous beachfront venue at South Anjuna offering fresh grilled seafood and sunset cocktails under covered timber decks.",
+      "local_tips": "Reserve a seaside deck table for uninterrupted sunset views."
     }
   ],
   "manali": [
     {
-      "name": "Solang Valley",
+      "name": "Solang Valley Adventure",
       "destination": "manali",
-      "estimated_cost_inr": 1500,
-      "duration_hrs": 5,
+      "estimated_cost_inr": 1800,
+      "duration_hrs": 4,
       "indoor": false,
-      "vibe": "Alpine adventure & snowy vistas",
-      "best_time": "Morning (8:30 AM to 1:00 PM)",
-      "description": "High-altitude valley famed for adventure sports including paragliding, zorbing, ATV quad biking, and seasonal skiing.",
-      "local_tips": "Book government-approved adventure operators; carry warm windcheaters even in summer."
+      "vibe": "Alpine adventure & paragliding",
+      "best_time": "Morning (9:00 AM to 1:00 PM)",
+      "description": "High-altitude valley famed for paragliding, ATV rides, and mountain vistas.",
+      "local_tips": "Book certified operators; carry a warm windcheater."
     },
     {
-      "name": "Hadimba Temple",
+      "name": "Hadimba Temple & Cedar Forest",
       "destination": "manali",
-      "estimated_cost_inr": 100,
-      "duration_hrs": 1,
+      "estimated_cost_inr": 150,
+      "duration_hrs": 2,
       "indoor": false,
-      "vibe": "Ancient timber pagoda & cedar grove serenity",
-      "best_time": "Morning or early afternoon",
-      "description": "Historic 1553 wooden temple dedicated to Hidimbi Devi, nestled in a dense sanctuary of towering deodar cedars.",
-      "local_tips": "Quiet walk through the deodar pine trails around the temple complex is free and peaceful."
+      "vibe": "Historic wooden temple in cedar grove",
+      "best_time": "Morning",
+      "description": "1553 wooden pagoda temple nestled among towering deodar cedars.",
+      "local_tips": "Scenic walk through the deodar pine trails around the temple complex."
     },
     {
-      "name": "Old Manali Cafes",
+      "name": "Old Manali Artisan Cafes",
       "destination": "manali",
-      "estimated_cost_inr": 600,
+      "estimated_cost_inr": 800,
       "duration_hrs": 2,
       "indoor": true,
-      "vibe": "Artisan bakery, wood-fired pizza & indie music",
+      "vibe": "Bohemian cafe culture & wood-fired pizza",
       "best_time": "Afternoon or rainy weather",
-      "description": "Charming hillside neighborhood lined with stone-and-wood bohemian cafes serving trout, Israeli platters, and hot espresso.",
-      "local_tips": "Perfect indoor shelter during Himalayan showers; try the local spiced ginger-lemon honey tea."
+      "description": "Cozy stone cafes serving trout, wood-fired pizzas, apple pie, and hot espresso.",
+      "local_tips": "Perfect indoor shelter during mountain showers; try Cafe 1947 or Dylan's Toasted & Roasted."
     },
     {
-      "name": "Rohtang Pass",
+      "name": "Museum of Himachal Culture & Folk Art",
       "destination": "manali",
-      "estimated_cost_inr": 3500,
-      "duration_hrs": 6,
-      "indoor": false,
-      "vibe": "Glacial panorama & 13,058 ft mountain pass",
-      "best_time": "Early morning departure (6:00 AM)",
-      "description": "Legendary mountain pass connecting the Kullu Valley with the high-altitude Lahaul and Spiti Valleys.",
-      "local_tips": "Requires an advance Green NGT permit; warm thermal layers and sunglasses are essential."
+      "estimated_cost_inr": 200,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Traditional Himachali heritage museum",
+      "best_time": "Midday",
+      "description": "Indoor museum near Hadimba Temple displaying antique Himachali costumes, musical instruments, and miniature wooden temple models.",
+      "local_tips": "Well-curated indoor heritage collection; zero weather dependence."
     },
     {
       "name": "Jogini Waterfall Trek",
       "destination": "manali",
-      "estimated_cost_inr": 300,
+      "estimated_cost_inr": 400,
       "duration_hrs": 3,
       "indoor": false,
-      "vibe": "Scenic apple orchard & pine trail hike",
+      "vibe": "Scenic apple orchard & stream hike",
       "best_time": "Morning",
-      "description": "Gentle forest hike starting from Vashisht Village passing pine groves and apple orchards to scenic cliff waterfalls.",
-      "local_tips": "Wear sturdy trekking shoes with good grip; natural pools at the base are refreshing."
+      "description": "Gentle nature hike from Vashisht Village passing apple orchards to scenic cliff waterfalls.",
+      "local_tips": "Wear sturdy footwear with good grip."
+    },
+    {
+      "name": "Rohtang Pass Snow Excursion",
+      "destination": "manali",
+      "estimated_cost_inr": 3500,
+      "duration_hrs": 6,
+      "indoor": false,
+      "vibe": "High-altitude glacial pass (13,058 ft)",
+      "best_time": "Early morning departure (6:00 AM)",
+      "description": "Legendary mountain pass offering views of glaciers and peaks.",
+      "local_tips": "Requires NGT permit; warm thermal jackets are essential."
+    },
+    {
+      "name": "Naggar Castle & Roerich Art Gallery",
+      "destination": "manali",
+      "estimated_cost_inr": 600,
+      "duration_hrs": 3,
+      "indoor": true,
+      "vibe": "Medieval timber-stone castle museum",
+      "best_time": "Afternoon",
+      "description": "15th-century wood-and-stone castle overlooking Beas Valley with covered art galleries exhibiting Russian master paintings.",
+      "local_tips": "Sheltered indoor castle balconies with panoramic mountain views."
+    },
+    {
+      "name": "Mall Road Shopping & Hot Springs",
+      "destination": "manali",
+      "estimated_cost_inr": 700,
+      "duration_hrs": 2,
+      "indoor": false,
+      "vibe": "Street stroll & woollen shawls",
+      "best_time": "Evening",
+      "description": "Lively pedestrian promenade filled with Tibetan handicraft shops and local food stalls.",
+      "local_tips": "Buy authentic Kullu shawls from Himachal Handloom outlets."
     }
   ],
   "jaipur": [
     {
       "name": "Amber Fort",
       "destination": "jaipur",
-      "estimated_cost_inr": 500,
+      "estimated_cost_inr": 600,
       "duration_hrs": 3,
       "indoor": false,
-      "vibe": "Majestic Rajput fort & Sheesh Mahal mirrors",
+      "vibe": "Majestic hilltop Rajput fortress",
       "best_time": "Morning (8:00 AM to 11:00 AM)",
-      "description": "UNESCO World Heritage fortress perched atop Cheel ka Teela hill, showcasing opulent courtyards, marble carvings, and the famous Mirror Palace.",
-      "local_tips": "Hire an official audio guide; morning hours avoid desert heat and large tour crowds."
+      "description": "UNESCO World Heritage fortress with Sheesh Mahal (Mirror Palace) and royal courtyards.",
+      "local_tips": "Hire an official guide; morning hours avoid desert heat."
     },
     {
-      "name": "City Palace",
+      "name": "City Palace & Royal Museum",
       "destination": "jaipur",
-      "estimated_cost_inr": 700,
+      "estimated_cost_inr": 800,
       "duration_hrs": 2,
       "indoor": true,
-      "vibe": "Royal museum galleries & Maharaja courtyards",
+      "vibe": "Mughal-Rajput palace museum galleries",
       "best_time": "Midday or afternoon",
-      "description": "Grand royal complex blending Rajput, Mughal, and European architecture with preserved armor, royal textiles, and art galleries.",
-      "local_tips": "Mostly shaded courtyards and covered indoor galleries; ideal for midday sightseeing."
+      "description": "Grand palace complex featuring indoor museum galleries with royal armory and textiles.",
+      "local_tips": "Mostly shaded courtyards and covered indoor galleries; ideal during hot or rainy hours."
     },
     {
-      "name": "Hawa Mahal",
+      "name": "Hawa Mahal Facade & Rooftop Cafe",
       "destination": "jaipur",
-      "estimated_cost_inr": 200,
+      "estimated_cost_inr": 300,
       "duration_hrs": 1,
       "indoor": false,
-      "vibe": "Intricate pink sandstone honeycomb facade",
-      "best_time": "Early morning sunrise",
-      "description": "Iconic five-story 'Palace of Winds' featuring 953 intricately carved jharokha windows built for royal women to observe city streets.",
-      "local_tips": "The best exterior panoramic photo angle is from the rooftop cafes directly across the road."
+      "vibe": "Pink sandstone lattice palace",
+      "best_time": "Morning sunrise",
+      "description": "Palace of Winds with 953 carved jharokha windows overlooking the old bazaar.",
+      "local_tips": "Enjoy tea at Tattoo Cafe across the street for iconic panoramic photos."
     },
     {
-      "name": "Chokhi Dhani",
+      "name": "Albert Hall Museum",
       "destination": "jaipur",
-      "estimated_cost_inr": 2000,
+      "estimated_cost_inr": 400,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Indo-Saracenic museum & artifacts",
+      "best_time": "Afternoon or evening",
+      "description": "State museum housing historic miniature paintings, Persian carpets, and Egyptian antiquities.",
+      "local_tips": "Fully indoor air-cooled museum galleries; beautifully illuminated after dark."
+    },
+    {
+      "name": "Chokhi Dhani Cultural Resort & Thali",
+      "destination": "jaipur",
+      "estimated_cost_inr": 2200,
       "duration_hrs": 4,
       "indoor": true,
-      "vibe": "Authentic Rajasthani village resort & thali feast",
-      "best_time": "Evening (6:00 PM to 10:30 PM)",
-      "description": "Immersive cultural village resort showcasing folk dances (Kalbeliya, Ghoomar), puppet shows, camel rides, and traditional Rajasthani dining.",
-      "local_tips": "Arrive by 6:30 PM to enjoy all folk performances before sitting down for the royal thali dinner."
+      "vibe": "Traditional Rajasthani dinner & folk show",
+      "best_time": "Evening (6:30 PM onwards)",
+      "description": "Cultural village featuring folk dances, puppet theater, and an elaborate royal Rajasthani thali dinner.",
+      "local_tips": "Arrive by 6:30 PM to catch all performances before dinner."
     },
     {
-      "name": "Johari Bazaar",
+      "name": "Johari Bazaar Textile & Jewelry Walk",
       "destination": "jaipur",
       "estimated_cost_inr": 800,
       "duration_hrs": 2,
       "indoor": false,
-      "vibe": "Gemstone, jewelry & block-print textiles",
+      "vibe": "Vibrant pink-city bazaar shopping",
       "best_time": "Late afternoon",
-      "description": "Historic pink-walled market famous for Jaipuri Kundan jewelry, semi-precious gemstones, tie-dye bandhani textiles, and street snacks.",
-      "local_tips": "Pair shopping with a glass of fresh lassi at the famous Lassiwala on MI Road."
+      "description": "Historic market for Jaipuri Kundan jewelry, bandhani textiles, and street snacks.",
+      "local_tips": "Try the creamy lassi at Lassiwala on MI Road."
+    },
+    {
+      "name": "Nahargarh Fort Sunset & Padao Restaurant",
+      "destination": "jaipur",
+      "estimated_cost_inr": 700,
+      "duration_hrs": 2,
+      "indoor": false,
+      "vibe": "Panoramic clifftop sunset view of Jaipur",
+      "best_time": "Sunset (5:00 PM to 7:00 PM)",
+      "description": "Fortress on the edge of the Aravalli hills overlooking the entire pink city illuminated below.",
+      "local_tips": "Great sunset spot with open-air terrace seating at Padao."
     }
   ],
   "udaipur": [
     {
-      "name": "City Palace Udaipur",
-      "destination": "udaipur",
-      "estimated_cost_inr": 700,
-      "duration_hrs": 3,
-      "indoor": true,
-      "vibe": "Mewar royal palace & mirror tile chambers",
-      "best_time": "Morning or afternoon",
-      "description": "Rajasthan's largest palace complex perched on Lake Pichola's bank, featuring colored glass mosaics, antique courtyards, and lake views.",
-      "local_tips": "Includes well-curated indoor museum galleries; combine with a Lake Pichola jetty boat ticket."
-    },
-    {
-      "name": "Lake Pichola Boat Ride",
+      "name": "City Palace Udaipur & Museum",
       "destination": "udaipur",
       "estimated_cost_inr": 800,
-      "duration_hrs": 2,
-      "indoor": false,
-      "vibe": "Romantic sunset cruise & island palaces",
-      "best_time": "Sunset (4:30 PM to 6:00 PM)",
-      "description": "Scenic boat cruise passing the iconic floating Lake Palace (Taj Lake Palace) and Jag Mandir against the Aravalli hills.",
-      "local_tips": "Sunset slots fill up fast; book at the Rameshwar Ghat ticket counter at least 1 hour in advance."
+      "duration_hrs": 3,
+      "indoor": true,
+      "vibe": "Mewar palace complex & mirror work",
+      "best_time": "Morning or afternoon",
+      "description": "Rajasthan's largest palace complex overlooking Lake Pichola with colored glass mosaics.",
+      "local_tips": "Includes covered indoor museum galleries; combine with a boat jetty ticket."
     },
     {
-      "name": "Saheliyon Ki Bari",
+      "name": "Lake Pichola Sunset Boat Cruise",
       "destination": "udaipur",
-      "estimated_cost_inr": 100,
+      "estimated_cost_inr": 900,
+      "duration_hrs": 2,
+      "indoor": false,
+      "vibe": "Scenic lake cruise & island palaces",
+      "best_time": "Sunset (4:30 PM to 6:00 PM)",
+      "description": "Scenic boat cruise passing the floating Taj Lake Palace and Jag Mandir.",
+      "local_tips": "Sunset slots are popular; arrive at Rameshwar Ghat 45 mins prior."
+    },
+    {
+      "name": "Bagore Ki Haveli Folk Dance Show",
+      "destination": "udaipur",
+      "estimated_cost_inr": 400,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Dharohar cultural dance & puppet show",
+      "best_time": "Evening (7:00 PM to 8:00 PM)",
+      "description": "Waterfront haveli hosting the Dharohar folk dance show with pot balancing performers.",
+      "local_tips": "Great indoor cultural evening activity; queue by 6:20 PM for front seats."
+    },
+    {
+      "name": "Saheliyon Ki Bari Gardens",
+      "destination": "udaipur",
+      "estimated_cost_inr": 200,
       "duration_hrs": 1,
       "indoor": false,
-      "vibe": "Marble elephant fountains & landscaped gardens",
+      "vibe": "Royal courtyard fountains & lotus pools",
       "best_time": "Morning",
-      "description": "Historic royal garden adorned with marble elephant fountains, lotus pools, and shaded pavilions designed for royal maidens.",
-      "local_tips": "The natural water fountains operate on gravity from Fateh Sagar lake with zero electric pumps."
+      "description": "Historic garden with marble elephant fountains and lush lawns designed for royal maidens.",
+      "local_tips": "Fountains operate entirely on natural gravity from Fateh Sagar lake."
     },
     {
-      "name": "Jag Mandir",
+      "name": "Vintage Car Museum Udaipur",
       "destination": "udaipur",
-      "estimated_cost_inr": 1500,
-      "duration_hrs": 2,
+      "estimated_cost_inr": 450,
+      "duration_hrs": 1,
+      "indoor": true,
+      "vibe": "Maharaja classic car collection",
+      "best_time": "Midday",
+      "description": "Covered garage exhibition displaying classic Rolls Royces, Cadillacs, and Austins used by Mewar royalty.",
+      "local_tips": "Completely sheltered indoor showroom; quick and fascinating visit."
+    },
+    {
+      "name": "Jag Mandir Island Dining",
+      "destination": "udaipur",
+      "estimated_cost_inr": 1800,
+      "duration_hrs": 3,
       "indoor": false,
       "vibe": "Island marble palace & lakeside cafe",
       "best_time": "Afternoon to evening",
-      "description": "Island palace built on Lake Pichola featuring marble carved elephants, courtyards, and historic Mughal sanctuary pavilions.",
-      "local_tips": "Relax at the island courtyard cafe with panoramic views of Udaipur city skyline."
+      "description": "Island palace with marble carved elephants and lakeside dining.",
+      "local_tips": "Enjoy sunset refreshments at the courtyard cafe with lake breezes."
     },
     {
-      "name": "Bagore Ki Haveli Show",
+      "name": "Monsoon Palace (Sajjangarh)",
       "destination": "udaipur",
-      "estimated_cost_inr": 300,
+      "estimated_cost_inr": 500,
       "duration_hrs": 2,
-      "indoor": true,
-      "vibe": "Dharohar folk dance & puppet theater show",
-      "best_time": "Evening (7:00 PM to 8:00 PM)",
-      "description": "18th-century waterfront haveli at Gangaur Ghat hosting the nightly Dharohar cultural show featuring Chari and Bhavai pot balancing dances.",
-      "local_tips": "Great indoor cultural evening activity; queue by 6:15 PM for front row seating near the courtyard stage."
+      "indoor": false,
+      "vibe": "High hilltop palace & valley view",
+      "best_time": "Late afternoon",
+      "description": "Hilltop palatial residence built to watch monsoon clouds over the Aravalli hills and lakes.",
+      "local_tips": "Hire a shared sanctuary jeep from the base gate to the peak."
     }
   ],
   "rishikesh": [
     {
-      "name": "Laxman Jhula",
-      "destination": "rishikesh",
-      "estimated_cost_inr": 50,
-      "duration_hrs": 1,
-      "indoor": false,
-      "vibe": "Hanging suspension bridge & river views",
-      "best_time": "Morning or sunset",
-      "description": "Iconic iron suspension bridge spanning the emerald Ganga river, connecting temples, ashrams, and riverside cafes.",
-      "local_tips": "Enjoy the river breeze and watch rafters navigate rapids directly below the bridge."
-    },
-    {
-      "name": "River Rafting",
+      "name": "Ganga White Water Rafting",
       "destination": "rishikesh",
       "estimated_cost_inr": 2500,
       "duration_hrs": 3,
       "indoor": false,
-      "vibe": "White-water rapids & cliff jumping thrill",
+      "vibe": "Grade III rapids & cliff jumping",
       "best_time": "Morning (9:00 AM to 1:00 PM)",
-      "description": "Exhilarating 16 km white-water rafting expedition tackling Grade III and IV rapids (Roller Coaster, Golf Course) on the Ganges.",
-      "local_tips": "Wear quick-dry clothing; life jackets and certified river guides accompany every raft."
+      "description": "16 km white-water rafting expedition tackling rapids on the emerald Ganges.",
+      "local_tips": "Wear quick-dry clothing; life jackets and guides accompany every raft."
     },
     {
-      "name": "Beatles Ashram",
+      "name": "Beatles Ashram & Art Gallery",
       "destination": "rishikesh",
       "estimated_cost_inr": 600,
       "duration_hrs": 2,
       "indoor": true,
-      "vibe": "Meditation caves & psychedelic graffiti art",
+      "vibe": "Meditation domes & vintage photo gallery",
       "best_time": "Afternoon",
-      "description": "Chaurasi Kutia ashram where The Beatles stayed in 1968, featuring stone meditation domes, art galleries, and jungle trails.",
-      "local_tips": "Indoor photo galleries showcase rare Beatles archival photos; meditation domes provide quiet introspection."
+      "description": "Chaurasi Kutia ashram where The Beatles meditated, featuring stone domes and photo archives.",
+      "local_tips": "Indoor photo exhibition displays rare 1968 archival photos."
     },
     {
       "name": "Ganga Aarti at Triveni Ghat",
       "destination": "rishikesh",
-      "estimated_cost_inr": 100,
-      "duration_hrs": 1,
+      "estimated_cost_inr": 150,
+      "duration_hrs": 2,
       "indoor": false,
-      "vibe": "Spiritual chanting, brass lamps & floating diyas",
-      "best_time": "Sunset (6:00 PM to 7:00 PM)",
-      "description": "Soul-stirring evening prayer ceremony on the holy banks of Triveni Ghat with Vedic chants, beating drums, and illuminated lamps.",
-      "local_tips": "Buy a biodegradable leaf diya with marigolds to gently float on the river during the prayer."
+      "vibe": "Sacred evening chanting & floating lamps",
+      "best_time": "Sunset (6:00 PM to 7:15 PM)",
+      "description": "Spiritual evening prayer ceremony with Vedic chants, bells, and floating lamps on the river.",
+      "local_tips": "Buy a leaf diya with marigolds to release on the river during the prayer."
     },
     {
-      "name": "Neelkanth Mahadev Trek",
+      "name": "Laxman Jhula & Riverside Cafes",
       "destination": "rishikesh",
-      "estimated_cost_inr": 400,
+      "estimated_cost_inr": 700,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Sheltered vegan cafes overlooking river",
+      "best_time": "Lunch or afternoon",
+      "description": "Overlooking the suspension bridge with sheltered cafes (Little Buddha Cafe) serving bowls, pizza, and smoothies.",
+      "local_tips": "Top indoor cafe option with panoramic Ganga views during rain."
+    },
+    {
+      "name": "Neelkanth Mahadev Forest Trek",
+      "destination": "rishikesh",
+      "estimated_cost_inr": 500,
       "duration_hrs": 4,
       "indoor": false,
-      "vibe": "Mountain forest hike & sacred Shiva shrine",
+      "vibe": "Mountain forest hike & sacred temple",
       "best_time": "Early morning",
-      "description": "Forest mountain trail through Manikoot hill leading to the sacred temple where Lord Shiva consumed the cosmic poison.",
-      "local_tips": "Shared jeeps are available from Laxman Jhula if you prefer not to hike the full 12 km uphill ascent."
+      "description": "Mountain trail through Manikoot hill to the ancient temple of Lord Shiva.",
+      "local_tips": "Shared jeeps are available if you prefer not to hike the full distance."
+    },
+    {
+      "name": "Ayurvedic Spa & Sound Healing Session",
+      "destination": "rishikesh",
+      "estimated_cost_inr": 1800,
+      "duration_hrs": 2,
+      "indoor": true,
+      "vibe": "Indoor holistic rejuvenation & massage",
+      "best_time": "Afternoon or evening",
+      "description": "Traditional Abhyanga herbal oil massage and Tibetan sound bowl therapy in a serene indoor wellness center.",
+      "local_tips": "Ideal relaxing indoor activity, especially during cool or rainy afternoons."
     }
   ]
 }
+
 
 

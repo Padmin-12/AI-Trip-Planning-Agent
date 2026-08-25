@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Sun, CloudRain, Clock } from 'lucide-react';
 import { DayPlan, DayCostBreakdown } from '../types/trip';
 
-
 interface DayCardProps {
   day: DayPlan;
   costInfo?: DayCostBreakdown;
@@ -23,6 +22,8 @@ export const DayCard: React.FC<DayCardProps> = ({ day, costInfo, index }) => {
   const ceiling = costInfo?.budget_ceiling_inr || 5000;
   const isOver = costInfo?.over_budget || dayTotal > ceiling;
 
+  const totalDuration = costInfo?.items?.reduce((sum, i) => sum + (i.duration_hrs ?? 2), 0) ?? (day.activities.length * 2);
+
   return (
     <div className="day-card" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="day-header" onClick={() => setExpanded(!expanded)}>
@@ -36,6 +37,10 @@ export const DayCard: React.FC<DayCardProps> = ({ day, costInfo, index }) => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
+            <Clock className="w-3.5 h-3.5" />
+            {totalDuration} hrs
+          </span>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', color: isOver ? 'var(--accent-rose)' : 'var(--text-secondary)' }}>
             ₹{dayTotal.toLocaleString('en-IN')} / ₹{ceiling}
           </span>
@@ -62,7 +67,7 @@ export const DayCard: React.FC<DayCardProps> = ({ day, costInfo, index }) => {
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
                       <Clock className="w-3 h-3" />
-                      {duration}h
+                      {duration} hrs
                     </span>
                   </div>
 
@@ -76,10 +81,10 @@ export const DayCard: React.FC<DayCardProps> = ({ day, costInfo, index }) => {
 
           <div className="day-footer">
             <span style={{ color: 'var(--text-secondary)' }}>
-              {day.activities.length} planned activities
+              {day.activities.length} experiences • {totalDuration} hrs planned
             </span>
             <span style={{ color: isOver ? 'var(--accent-rose)' : 'var(--accent-teal)', fontWeight: 600 }}>
-              {isOver ? `⚠ Over daily ceiling by ₹${dayTotal - ceiling}` : `✓ Within budget (Savings: ₹${ceiling - dayTotal})`}
+              {isOver ? `⚠ Over daily limit by ₹${dayTotal - ceiling}` : `✓ Within budget`}
             </span>
           </div>
         </div>
@@ -87,3 +92,4 @@ export const DayCard: React.FC<DayCardProps> = ({ day, costInfo, index }) => {
     </div>
   );
 };
+
